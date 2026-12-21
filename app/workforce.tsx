@@ -2,7 +2,8 @@ import React,{useState} from 'react';
 import {ActivityIndicator,Text,View} from 'react-native';
 import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Item,Page,Panel} from '../src/ui';
-import {executeGojoPlan,saveGojoRun} from '../src/gojo-api';\nimport type {GojoExecutionRun} from '../src/gojo-api';
+import {executeGojoPlan,saveGojoRun} from '../src/gojo-api';
+import type {GojoExecutionRun} from '../src/gojo-api';
 
 const AGENTS=['Research Agent','Website Agent','Marketing Agent','Sales Agent','Finance Agent'];
 function classify(title:string){const t=title.toLowerCase();if(/website|store|landing|product|catalog|web/.test(t))return 'Website Agent';if(/marketing|content|campaign|social|brand/.test(t))return 'Marketing Agent';if(/sales|customer|lead|offer|support/.test(t))return 'Sales Agent';if(/budget|finance|price|cost|cash|revenue/.test(t))return 'Finance Agent';return 'Research Agent';}
