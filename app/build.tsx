@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Text,View} from 'react-native';
+import {Text,View,Pressable} from 'react-native';
 import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 export default function BuildScreen(){
@@ -10,7 +10,7 @@ export default function BuildScreen(){
  const createTask=()=>{const target=selected||projects[0]?.id;if(!taskTitle.trim()||!target)return;addTask(taskTitle,target,priority);setTaskTitle('');};
  return <Page kicker="PROJECT STUDIO" title="BUILD" subtitle="Create projects, break them into tasks, and move ideas toward launch.">
  <Panel title="CREATE A PROJECT"><Field label="PROJECT NAME" value={name} onChangeText={setName} placeholder="Name your project"/><Field label="PROJECT DESCRIPTION" value={description} onChangeText={setDescription} placeholder="What are you building and why?" multiline/><Action label="CREATE PROJECT" onPress={create}/></Panel>
- <Panel title="ADD A TASK"><Field label="TASK" value={taskTitle} onChangeText={setTaskTitle} placeholder="What needs to get done?"/><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>PROJECT: {projects.find(p=>p.id===(selected||projects[0]?.id))?.name||'Create a project first'}</Text><View style={{flexDirection:'row',gap:7,marginBottom:12}}>{(['Low','Medium','High'] as const).map(v=><Action key={v} label={priority===v?'✓ '+v.toUpperCase():v.toUpperCase()} secondary={priority!==v} onPress={()=>setPriority(v)}/>)}</View><Action label="ADD TASK" onPress={createTask}/></Panel>
+ <Panel title="ADD A TASK"><Field label="TASK" value={taskTitle} onChangeText={setTaskTitle} placeholder="What needs to get done?"/><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>CHOOSE PROJECT</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:7,marginBottom:12}}>{projects.map(p=><Pressable key={p.id} onPress={()=>setSelected(p.id)} style={{paddingHorizontal:10,paddingVertical:8,borderRadius:8,backgroundColor:(selected||projects[0]?.id)===p.id?'#493065':'#211632',borderWidth:1,borderColor:(selected||projects[0]?.id)===p.id?'#A477FF':'#302441'}}><Text style={{fontSize:9,color:'#F7F3FF'}}>{p.name}</Text></Pressable>)}</View><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>PRIORITY</Text><View style={{flexDirection:'row',gap:7,marginBottom:12}}>{(['Low','Medium','High'] as const).map(v=><Action key={v} label={priority===v?'✓ '+v.toUpperCase():v.toUpperCase()} secondary={priority!==v} onPress={()=>setPriority(v)}/>)}</View><Action label="ADD TASK" onPress={createTask}/></Panel>
  <Panel title={`PROJECTS · ${projects.length}`}>{projects.length===0?<Empty text="No projects yet. Create one here or approve an idea in Discovery."/>:projects.map(p=><Item key={p.id} title={p.name} detail={p.description||'No description added.'} tag={p.status}><Text style={{fontSize:9,color:'#9A91AD',marginTop:7}}>{tasks.filter(t=>t.projectId===p.id&&t.done).length} / {tasks.filter(t=>t.projectId===p.id).length} tasks complete</Text></Item>)}</Panel>
  </Page>;
 }
