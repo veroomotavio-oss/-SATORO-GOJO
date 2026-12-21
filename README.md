@@ -10,6 +10,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Create projects, assign prioritized tasks, update project lifecycle status and monitor task completion.
 - Track open and completed work; workforce completion is an explicit owner review action.
 - Review, approve or reject sensitive-action requests in a dedicated Approval Centre; approval records permission but does not perform the external action.
+- Review up to 500 timestamped local activity records covering key workspace changes; activity history is included in backups and is not represented as a tamper-proof cloud audit log.
 - Save and organize research, customer insights, decisions, finance and marketing notes.
 - Review operating indicators for leads, pending orders, low stock and manually recorded net finances.
 - Validate workspace backup records before restoring them.
