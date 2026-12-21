@@ -136,6 +136,7 @@ const server = http.createServer(async (req, res) => {
     ];
 
     let upstream;
+    let responseModel = AI_MODEL;
     if (AI_PROVIDER === 'gemini') {
       const geminiContents = messages.filter(item => item.role !== 'system').map(item => ({
         role: item.role === 'assistant' ? 'model' : 'user',
@@ -157,6 +158,30 @@ const server = http.createServer(async (req, res) => {
           signal: AbortSignal.timeout(45_000),
         },
       ));
+      if (upstream.status === 503) {
+        const fallbackModel = 'gemini-3.5-flash-lite';
+        console.warn(`Primary Gemini model ${AI_MODEL} is unavailable; trying fallback model ${fallbackModel}.`);
+        const fallbackContents = geminiContents;
+        const fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(fallbackModel) + ':generateContent';
+        const fallbackRequest = () => fetch(fallbackUrl, {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': AI_API_KEY,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: fallbackContents,
+            generationConfig: { temperature: 0.4 },
+          }),
+          signal: AbortSignal.timeout(45_000),
+        });
+        const fallbackUpstream = await fetchWithRetry(fallbackRequest);
+        if (fallbackUpstream.ok) {
+          upstream = fallbackUpstream;
+          responseModel = fallbackModel;
+        }
+      }
     } else if (AI_PROVIDER === 'openai') {
       upstream = await fetch(AI_BASE_URL + '/chat/completions', {
         method: 'POST',
@@ -204,19 +229,19 @@ const server = http.createServer(async (req, res) => {
           if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.agentResults) || plan.agentResults.length < 1 || plan.agentResults.length > 5) throw new Error('Invalid execution result.');
           plan.agentResults = plan.agentResults.filter(x => x && allowedAgents.has(x.agent) && typeof x.title === 'string' && typeof x.deliverable === 'string').slice(0, 5).map(x => ({ agent: x.agent, title: x.title.slice(0, 140), deliverable: x.deliverable.slice(0, 7000), nextTasks: Array.isArray(x.nextTasks) ? x.nextTasks.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [], needsExternalVerification: Array.isArray(x.needsExternalVerification) ? x.needsExternalVerification.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [] }));
           plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 8) : [];
-          return send(res, 200, { run: plan, model: AI_MODEL }, origin);
+          return send(res, 200, { run: plan, model: responseModel }, origin);
         }
         const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
         if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
         plan.workstreams = plan.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
         plan.risks = Array.isArray(plan.risks) ? plan.risks.filter(x => typeof x === 'string').slice(0, 6) : [];
         plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 6) : [];
-        return send(res, 200, { plan, model: AI_MODEL }, origin);
+        return send(res, 200, { plan, model: responseModel }, origin);
       } catch {
         return send(res, 502, { error: 'The AI agent returned an invalid structured result. Please try again.' }, origin);
       }
     }
-    return send(res, 200, { reply: reply.trim(), model: AI_MODEL }, origin);
+    return send(res, 200, { reply: reply.trim(), model: responseModel }, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected server error.';
     const status = message.includes('too large') ? 413 : message.includes('JSON') ? 400 : 500;
