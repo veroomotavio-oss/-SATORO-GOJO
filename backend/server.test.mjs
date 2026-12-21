@@ -178,6 +178,19 @@ test('cloud workspace rejects requests without a Supabase user session', async (
 });
 
 
+test('cloud agent history requires an authenticated cloud account', async () => {
+  const missingSession = await fetch(baseUrl + '/api/runs', {
+    headers: { authorization: `Bearer ${TOKEN}` },
+  });
+  assert.equal(missingSession.status, 401);
+  const unconfigured = await fetch(baseUrl + '/api/runs', {
+    headers: { authorization: `Bearer ${TOKEN}`, 'x-gojo-user-token': 'test-user-token' },
+  });
+  assert.equal(unconfigured.status, 503);
+  const data = await unconfigured.json();
+  assert.match(data.error, /Cloud workspace is not configured/i);
+});
+
 test('cloud session refresh requires a refresh token', async () => {
   const response = await fetch(baseUrl + '/api/account/refresh', {
     method: 'POST',
