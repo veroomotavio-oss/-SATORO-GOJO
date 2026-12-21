@@ -73,7 +73,7 @@ The following interface and local workflows have now been added on `gojo-redesig
 - Intelligence action that generates and saves an AI research brief.
 - Local product inventory and sales-order register, including stock reservation and restoration when an order is cancelled. No payment, shipping or customer notification is performed.
 - Settings and an integration directory describing intended providers and their permission requirements. No provider OAuth connections are active yet.
-- GitHub Actions validation workflow added for TypeScript, backend tests and web export. A workflow run has not yet been observed, so validation remains unconfirmed.
+- GitHub Actions validation workflow added. The latest run completed successfully for TypeScript validation, backend tests and web export.
 
 ## Remaining blockers before release
 - Run and fix TypeScript, backend and web-build checks; then test navigation and core flows on Android.
