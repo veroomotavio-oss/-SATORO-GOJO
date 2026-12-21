@@ -41,3 +41,60 @@ export async function createGojoPlan(goal: string): Promise<GojoPlan> {
   if (!data.plan || !Array.isArray(data.plan.workstreams)) throw new Error('The planning service returned an invalid plan.');
   return data.plan as GojoPlan;
 }
+
+export type GojoAgentResult = {
+  agent: string;
+  title: string;
+  deliverable: string;
+  nextTasks: string[];
+  needsExternalVerification: string[];
+};
+export type GojoExecutionRun = {
+  id: string;
+  createdAt: string;
+  goal: string;
+  summary: string;
+  agentResults: GojoAgentResult[];
+  approvalRequired: string[];
+};
+const GOJO_RUNS_KEY = 'satoro-gojo-agent-runs-v1';
+
+export async function executeGojoPlan(goal: string, workstreams: GojoWorkstream[]): Promise<GojoExecutionRun> {
+  const { url, token } = await getBackendSettings();
+  if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
+  if (!token) throw new Error('Add your backend access token in AI Connection first.');
+  if (!workstreams.length || workstreams.length > 5) throw new Error('A plan with 1–5 specialist workstreams is required.');
+  const response = await fetch(url + '/api/execute', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+    body: JSON.stringify({ goal, workstreams }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'GOJO could not execute the work plan.');
+  if (!data.run || !Array.isArray(data.run.agentResults)) throw new Error('The execution service returned an invalid result.');
+  const run: GojoExecutionRun = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    createdAt: new Date().toISOString(),
+    goal,
+    summary: String(data.run.summary || ''),
+    agentResults: data.run.agentResults,
+    approvalRequired: Array.isArray(data.run.approvalRequired) ? data.run.approvalRequired : [],
+  };
+  return run;
+}
+
+export async function saveGojoRun(run: GojoExecutionRun) {
+  const existing = await loadGojoRuns();
+  await AsyncStorage.setItem(GOJO_RUNS_KEY, JSON.stringify([run, ...existing.filter(x => x.id !== run.id)].slice(0, 20)));
+}
+
+export async function loadGojoRuns(): Promise<GojoExecutionRun[]> {
+  const raw = await AsyncStorage.getItem(GOJO_RUNS_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
