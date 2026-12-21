@@ -141,3 +141,24 @@ test('execution rejects invalid workstreams and returns specialist drafts', asyn
   assert.equal(data.run.agentResults[0].agent, 'Research Agent');
   assert.match(data.run.agentResults[0].deliverable, /research notes/i);
 });
+
+
+test('cloud account routes report missing Supabase configuration clearly', async () => {
+  const response = await fetch(baseUrl + '/api/account/signup', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ email: 'owner@example.com', password: 'test-password-123' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(data.error, /Cloud accounts are not configured/i);
+});
+
+test('cloud workspace rejects requests without a Supabase user session', async () => {
+  const response = await fetch(baseUrl + '/api/workspace', {
+    headers: { authorization: `Bearer ${TOKEN}` },
+  });
+  const data = await response.json();
+  assert.equal(response.status, 401);
+  assert.match(data.error, /Sign in/i);
+});
