@@ -10,6 +10,7 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY || (AI_PROVIDER === 'openai' ?
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || (AI_PROVIDER === 'gemini' ? AI_API_KEY : '');
 const PRIMARY_AI_API_KEY = AI_PROVIDER === 'gemini' ? GEMINI_API_KEY : AI_PROVIDER === 'openai' ? OPENAI_API_KEY : '';
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+const GEMINI_BASE_URL = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
 const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -213,7 +214,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 502, { ok: false, error: 'AI provider test failed.', providerStatus: upstream.status, providerError: { message: String(message).slice(0, 300) } }, origin);
         }
       } else {
-        upstream = await fetchWithRetry(() => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent', {
+        upstream = await fetchWithRetry(() => fetch(GEMINI_BASE_URL + '/models/' + encodeURIComponent(AI_MODEL) + ':generateContent', {
           method: 'POST',
           headers: { 'x-goog-api-key': GEMINI_API_KEY, 'content-type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: GOJO AI connection verified.' }] }], generationConfig: { maxOutputTokens: 30, temperature: 0 } }),
@@ -323,7 +324,7 @@ const server = http.createServer(async (req, res) => {
         parts: [{ text: item.content }],
       }));
       const makeGeminiRequest = (model) => () => fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+        GEMINI_BASE_URL + '/models/' + encodeURIComponent(model) + ':generateContent',
         {
           method: 'POST',
           headers: {
