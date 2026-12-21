@@ -44,8 +44,8 @@ const AI_REQUEST_TIMEOUT_MS = 18_000;
 
 function extractJsonObject(raw) {
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('Empty structured response.');
-  const text = raw.trim().replace(/^\\uFEFF/, '');
-  const unfenced = text.replace(/^\x60\x60\x60(?:json)?\\s*/i, '').replace(/\\s*\x60\x60\x60$/, '').trim();
+  const text = raw.trim().replace(/^\uFEFF/, '');
+  const unfenced = text.replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '').trim();
   try { return JSON.parse(unfenced); } catch {}
   const first = unfenced.indexOf('{');
   const last = unfenced.lastIndexOf('}');
