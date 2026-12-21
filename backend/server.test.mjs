@@ -190,3 +190,49 @@ test('live AI provider test performs a real provider request and reports the con
   assert.equal(data.provider, 'openai');
   assert.equal(data.model, 'test-model');
 });
+
+
+test('Gemini provider can be selected and verified independently of OpenAI', async () => {
+  const providerPort = await freePort();
+  const backendPort = await freePort();
+  const geminiMock = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const payload = JSON.parse(raw || '{}');
+    assert.ok(payload.contents?.length);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'GOJO Gemini connection verified.' }] } }] }));
+  });
+  await new Promise(resolve => geminiMock.listen(providerPort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_PROVIDER: 'gemini',
+      AI_API_KEY: '',
+      OPENAI_API_KEY: '',
+      GEMINI_API_KEY: 'test-gemini-key',
+      AI_MODEL: 'test-gemini-model',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  try {
+    await waitForHealth(url, child);
+    const response = await fetch(url + '/api/ai/test', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.ok, true);
+    assert.equal(data.provider, 'gemini');
+    assert.equal(data.model, 'test-gemini-model');
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (geminiMock.listening) await new Promise(resolve => geminiMock.close(resolve));
+  }
+});
