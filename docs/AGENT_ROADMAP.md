@@ -18,6 +18,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Saved specialist-run history is visible in Workforce, with timestamps and deliverable summaries retained locally.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
 - Sales-order lifecycle guards prevent invalid status jumps, prevent cancelling completed orders and restore reserved stock only for eligible pre-completion cancellations; reopening a cancelled order rechecks stock.
+- Manual inventory adjustments support guarded +1/-1 corrections, prevent negative stock and create local Activity History entries.
 - Local JSON backup/restore with record validation.
 - Owner autonomy preferences are stored locally; the UI clearly states that background scheduling is not active.
 - Backend syntax/tests and TypeScript/web-export validation are run through GitHub Actions.
