@@ -6,7 +6,7 @@ export default function RootLayout() {
   return (
     <WorkspaceProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#080612' } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0B1118' } }} />
     </WorkspaceProvider>
   );
 }
