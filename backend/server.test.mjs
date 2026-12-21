@@ -39,10 +39,10 @@ before(async () => {
     const system = payload.messages?.[0]?.content || '';
     let content;
     if (system.includes('opportunity discovery engine')) {
-      content = JSON.stringify({ opportunities: [
-        { title: 'Digital menu setup', audience: 'Small independent cafes', problem: 'Menus are hard to update online', idea: 'Create simple mobile-friendly digital menus', startupCost: 'Zero upfront cost if using free hosting', firstTest: 'Ask three cafe owners to review a sample', risk: 'Willingness to pay is unverified' },
-        { title: 'Product photo assistance', audience: 'Small online sellers', problem: 'Product listings lack clear photos', idea: 'Offer basic product photo editing using free tools', startupCost: 'Zero upfront cost using existing phone and free tools', firstTest: 'Prepare one sample and request feedback', risk: 'Quality and demand need validation' },
-        { title: 'CV formatting service', audience: 'Job seekers', problem: 'CVs are difficult to read', idea: 'Offer clear CV formatting and proofreading', startupCost: 'Zero upfront cost with free document tools', firstTest: 'Create a sample template and test with volunteers', risk: 'Competition and local requirements need checking' }
+      content = JSON.stringify({ recommendedIndex: 1, recommendationReason: 'Low-cost sample-based validation.', keyUnknowns: ['Willingness to pay', 'Customer acquisition cost'], opportunities: [
+        { title: 'Digital menu setup', audience: 'Small independent cafes', problem: 'Menus are hard to update online', idea: 'Create simple mobile-friendly digital menus', startupCost: 'Zero upfront cost if using free hosting', firstTest: 'Ask three cafe owners to review a sample', risk: 'Willingness to pay is unverified', revenueModel: 'One-time setup fee', pricingAssumption: 'Hypothetical starter price only', monthlyCostAssumption: 'Free tier assumed', timeToFirstSale: 'Uncertain; depends on outreach', difficulty: 'Medium', confidence: 'Low' },
+        { title: 'Product photo assistance', audience: 'Small online sellers', problem: 'Product listings lack clear photos', idea: 'Offer basic product photo editing using free tools', startupCost: 'Zero upfront cost using existing phone and free tools', firstTest: 'Prepare one sample and request feedback', risk: 'Quality and demand need validation', revenueModel: 'Per product batch', pricingAssumption: 'Hypothetical price to test', monthlyCostAssumption: 'No fixed costs assumed', timeToFirstSale: 'Uncertain; depends on sample feedback', difficulty: 'Low', confidence: 'Low' },
+        { title: 'CV formatting service', audience: 'Job seekers', problem: 'CVs are difficult to read', idea: 'Offer clear CV formatting and proofreading', startupCost: 'Zero upfront cost with free document tools', firstTest: 'Create a sample template and test with volunteers', risk: 'Competition and local requirements need checking', revenueModel: 'Per document service', pricingAssumption: 'Hypothetical price to test', monthlyCostAssumption: 'Free tools assumed', timeToFirstSale: 'Uncertain; depends on referrals', difficulty: 'Low', confidence: 'Low' }
       ] });
     } else if (system.includes('execution engine')) {
       content = JSON.stringify({ summary: 'Execution test passed.', agentResults: [{ agent: 'Research Agent', title: 'Market notes', deliverable: 'Draft research notes.', nextTasks: ['Verify sources'], needsExternalVerification: ['Current market size'] }], approvalRequired: ['Approve any publication.'] });
@@ -134,6 +134,10 @@ test('discovery endpoint returns a validated zero-capital-first shortlist', asyn
   assert.equal(data.opportunities.length, 3);
   assert.equal(data.opportunities[0].title, 'Digital menu setup');
   assert.ok(data.opportunities[0].firstTest);
+  assert.equal(data.recommendedIndex, 1);
+  assert.ok(data.recommendationReason);
+  assert.ok(data.keyUnknowns.length >= 2);
+  assert.ok(data.opportunities[0].revenueModel);
 });
 
 test('execution rejects invalid workstreams and returns specialist drafts', async () => {
