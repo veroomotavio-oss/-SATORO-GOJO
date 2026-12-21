@@ -1,38 +1,59 @@
-# GOJO AI Agent — implementation roadmap
+# SATORO GOJO — product and autonomy roadmap
 
 ## Product rule
-Free-first until revenue. Keep the app usable without a paid AI key. Do not put provider secrets in the Expo client.
+Build a practical, free-first business operating system. Never present an AI suggestion or generated draft as verified research or completed external work. Keep provider secrets on the server. Sensitive actions always require explicit owner approval.
 
-## Stage 1 — Agent foundation (current commit)
-- Agent workspace screen.
-- Task intake connected to the existing local project/task store.
-- Explicit provider disconnected state; no fake AI replies or claimed autonomous actions.
+## Implemented foundation
+- Expo Android/web app with dashboard, GOJO chat, Discovery, Build, Workforce, Intelligence, Operations, Plugins and Settings workspaces.
+- Server-side provider-neutral AI gateway with protected endpoints for chat, planning, opportunity discovery and specialist draft generation.
+- Structured CEO plans and specialist workstreams; accepted tasks can be added to the local workspace.
+- Three-option opportunity shortlist with recommendation, cost/pricing assumptions, risks, first tests and key unknowns.
+- Opportunity approval creates a project and specialist tasks; GOJO can prepare internal first-draft business materials.
+- Specialist workforce can generate internal deliverables for queued tasks.
+- Local workspace records for opportunities, projects, tasks, notes, customers, finance, approvals, products and orders.
+- Project lifecycle controls (Planning, Active, Complete) and task progress display.
+- Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
+- Local JSON backup/restore with record validation.
+- Owner autonomy preferences are stored locally; the UI clearly states that background scheduling is not active.
+- Backend syntax/tests and TypeScript/web-export validation are run through GitHub Actions.
 
-## Stage 2 — Secure AI gateway
-- Add a small server-side API with provider-neutral adapter interface.
-- Keep keys in server environment variables.
-- Add usage limits, error handling and cost visibility.
-- Start with a genuinely free/local option where feasible; compare current free tiers before selecting a provider.
+## Current boundaries — not implemented yet
+- No durable cloud database, user accounts, cross-device sync or server-side job history.
+- No always-on scheduler, background worker, proactive scouting or agent pause/resume.
+- Discovery currently creates AI-generated hypotheses; it does not perform live web research or verify market demand.
+- No connected Gmail, WhatsApp Business, Instagram, Drive, Sheets, Shopify or payment-provider accounts.
+- No external publishing, customer messaging, purchasing, payments, business registration or account changes.
+- No complete audit log or production-grade per-user authorization model.
+- Local workspace data and saved agent runs can be lost if the device/app data is removed without a backup.
 
-## Stage 3 — Agent planning
-- Chat interface and conversation history.
-- Structured plan output: objective, steps, required inputs, risks and approval points.
-- Convert accepted steps into workspace tasks.
+## Next build stages
 
-## Stage 4 — Business operations
-- Customer/contact records, offers, project pipeline, invoices and basic reporting.
-- Cloud database and authentication before multi-device or multi-user use.
+### Stage A — reliable business workspace
+- Finish project lifecycle, operational health indicators and backup integrity.
+- Improve task assignment, prioritisation, review status and project reporting.
+- Add stronger workspace data migration and recovery tests.
 
-## Stage 5 — Integrations and execution
-- Official provider integrations only.
-- Email and messaging drafts first; sending requires user approval.
-- Payment links/invoices via a payment processor; never store card details.
-- Audit log, permissions, rate limits and spending caps.
+### Stage B — durable autonomy foundation
+- Introduce authenticated owner accounts and a persistent database.
+- Move jobs, approvals, preferences and run history to server-side storage.
+- Add a durable queue/worker, scheduled jobs, retries, cancellation, pause/resume and visible run states.
+- Add an append-only activity/audit trail so every agent action can be reviewed.
 
-## Stage 6 — Controlled autonomy
-- User-configurable permissions.
-- Read-only, prepare-for-approval and approved-automation modes.
-- Confirm before external communication, purchases, financial transfers, account changes or irreversible actions.
+### Stage C — evidence-based opportunity research
+- Add a real search/research provider with source URLs, retrieval timestamps and citations.
+- Separate sourced facts from assumptions and AI recommendations.
+- Track validation experiments, customer evidence and reasons to reject or archive opportunities.
+
+### Stage D — approved business execution
+- Connect official integrations one at a time using OAuth or supported provider authorization.
+- Start with read-only access and draft creation.
+- Add approval-gated actions only after permission checks, scoped access, audit records, rate limits and recovery paths are tested.
+- Payments, purchases, publishing, external messages, legal/financial commitments and irreversible actions remain approval-gated.
+
+### Stage E — monitoring and improvement
+- Add business-specific KPIs, goals, scheduled reports and exception alerts.
+- Let GOJO recommend changes based on connected, verified performance data.
+- Keep a human owner in control of strategy, permissions and sensitive actions.
 
 ## Acceptance rule
-A capability is marked complete only after it is implemented, tested against its real service and its limits are documented.
+A capability is complete only when the code is implemented, automated checks pass, real service behavior is tested where applicable, and limitations are clearly documented. Never mark a planned integration, background agent or external action as live before it is verified.
