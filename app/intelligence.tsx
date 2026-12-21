@@ -1,5 +1,13 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
-const C={bg:'#080612',panel:'#120D20',purple:'#A477FF',light:'#D0B9FF',white:'#F7F3FF',muted:'#9A91AD',line:'#302441'};
-export default function ModuleScreen(){return <ScrollView style={s.screen} contentContainerStyle={s.content}><Link href="/" style={s.back}>←  BACK TO COMMAND CENTER</Link><Text style={s.brand}>SATORO <Text style={{color:C.light}}>GOJO</Text></Text><Text style={s.kicker}>KNOWLEDGE HUB</Text><Text style={s.title}>INTELLIGENCE</Text><Text style={s.headline}>Keep your business knowledge in one place.</Text><View style={s.panel}><Text style={s.panelTitle}>WORKSPACE INITIALIZING</Text><Text style={s.body}>This workspace will bring together research, notes, evidence and decisions so your plans stay grounded.</Text><Text style={s.note}>FOUNDATION MODULE · CONNECTED TO MAIN APP</Text></View></ScrollView>}
-const s=StyleSheet.create({screen:{flex:1,backgroundColor:C.bg},content:{padding:24,paddingTop:32,maxWidth:900,width:'100%',alignSelf:'center'},back:{color:C.light,fontSize:11,fontWeight:'800',letterSpacing:1,marginBottom:35},brand:{color:C.white,fontSize:15,fontWeight:'900',letterSpacing:2},kicker:{color:C.purple,fontSize:10,fontWeight:'900',letterSpacing:2,marginTop:55},title:{color:C.white,fontSize:34,fontWeight:'900',marginTop:12},headline:{color:C.light,fontSize:17,fontWeight:'700',marginTop:10},panel:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:18,padding:22,marginTop:32},panelTitle:{color:C.light,fontSize:10,fontWeight:'900',letterSpacing:1.5},body:{color:C.muted,fontSize:14,lineHeight:23,marginTop:14},note:{color:'#716782',fontSize:9,letterSpacing:1,marginTop:24}});
+import React,{useState} from 'react';
+import {Text} from 'react-native';
+import {useWorkspace} from '../src/workspace';
+import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
+export default function IntelligenceScreen(){
+ const {notes,addNote,deleteNote}=useWorkspace();
+ const [title,setTitle]=useState(''),[body,setBody]=useState(''),[category,setCategory]=useState('Research');
+ const save=()=>{if(!title.trim()||!body.trim())return;addNote(title,body,category);setTitle('');setBody('');};
+ return <Page kicker="KNOWLEDGE HUB" title="INTELLIGENCE" subtitle="Keep research, evidence, decisions and useful business notes together.">
+ <Panel title="SAVE KNOWLEDGE"><Field label="TITLE" value={title} onChangeText={setTitle} placeholder="Give this note a clear title"/><Field label="NOTE / RESEARCH" value={body} onChangeText={setBody} placeholder="Write down useful information, sources or decisions..." multiline/><Text style={{fontSize:9,color:'#9A91AD',marginBottom:9}}>CATEGORY: {category.toUpperCase()}</Text><Text style={{fontSize:9,color:'#A477FF',marginBottom:12}}>{['Research','Customer insight','Decision','Finance','Marketing'].map((v,i)=><Text key={v} onPress={()=>setCategory(v)}>{i?'   ·   ':''}{category===v?'✓ ':''}{v}</Text>)}</Text><Action label="SAVE TO KNOWLEDGE HUB" onPress={save}/></Panel>
+ <Panel title={`SAVED KNOWLEDGE · ${notes.length}`}>{notes.length===0?<Empty text="Your saved research and business notes will appear here."/>:notes.map(n=><Item key={n.id} title={n.title} detail={n.body} tag={n.category}><Text style={{fontSize:9,color:'#8E829F',marginTop:8}}>{new Date(n.createdAt).toLocaleDateString()}</Text><Action label="DELETE NOTE" secondary onPress={()=>deleteNote(n.id)}/></Item>)}</Panel>
+ </Page>;
+}
