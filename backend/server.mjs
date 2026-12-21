@@ -158,7 +158,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'content-type, authorization',
+      'access-control-allow-headers': 'content-type, authorization, x-gojo-user-token',
       ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}),
     });
     return res.end();
