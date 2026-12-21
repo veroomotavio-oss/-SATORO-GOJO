@@ -4,6 +4,18 @@ export const BACKEND_URL_KEY = 'satoro-gojo-ai-backend-url';
 export const BACKEND_TOKEN_KEY = 'satoro-gojo-backend-access-token';
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+function getBackendError(data: any, fallback: string) {
+  const message = typeof data?.error === 'string' ? data.error : fallback;
+  const provider = data?.providerError;
+  const details = [
+    typeof data?.providerStatus === 'number' ? `HTTP ${data.providerStatus}` : '',
+    typeof provider?.message === 'string' ? provider.message : '',
+    typeof provider?.type === 'string' ? provider.type : '',
+    typeof provider?.code === 'string' ? `code: ${provider.code}` : '',
+  ].filter(Boolean);
+  return details.length ? `${message} (${details.join(' · ')})` : message;
+}
+
 export async function getBackendSettings() {
   const [url, token] = await Promise.all([AsyncStorage.getItem(BACKEND_URL_KEY), AsyncStorage.getItem(BACKEND_TOKEN_KEY)]);
   return { url: (url || '').replace(/\/$/, ''), token: token || '' };
@@ -19,7 +31,7 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
     body: JSON.stringify({ message, history: history.slice(-12) }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'GOJO could not complete that request.');
+  if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not complete that request.'));
   if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('The AI server returned an empty response.');
   return data.reply.trim();
 }
@@ -37,7 +49,7 @@ export async function createGojoPlan(goal: string): Promise<GojoPlan> {
     body: JSON.stringify({ goal }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'GOJO could not create a plan.');
+  if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not create a plan.'));
   if (!data.plan || !Array.isArray(data.plan.workstreams)) throw new Error('The planning service returned an invalid plan.');
   return data.plan as GojoPlan;
 }
@@ -70,7 +82,7 @@ export async function executeGojoPlan(goal: string, workstreams: GojoWorkstream[
     body: JSON.stringify({ goal, workstreams }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'GOJO could not execute the work plan.');
+  if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not execute the work plan.'));
   if (!data.run || !Array.isArray(data.run.agentResults)) throw new Error('The execution service returned an invalid result.');
   const run: GojoExecutionRun = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
