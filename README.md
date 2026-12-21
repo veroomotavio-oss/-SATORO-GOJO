@@ -46,7 +46,7 @@ Press `w` for web, or scan the Expo QR code with Expo Go for Android development
 ## Build outputs
 
 - Web static export: `npm run build:web`
-- Android preview APK: `npm run build:android`
+- Android preview APK: `npm run build:android` or the manual GitHub Actions workflow `.github/workflows/android-apk.yml`; the workflow waits for EAS completion, downloads the APK and uploads it as a 14-day workflow artifact. It requires the `EXPO_TOKEN` GitHub Actions secret.
 
 Android cloud builds use Expo Application Services (EAS) and require an EAS account/login.
 
