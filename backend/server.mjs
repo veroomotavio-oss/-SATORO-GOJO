@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (req.method !== 'POST' || !['/api/chat', '/api/plan', '/api/execute'].includes(url.pathname)) {
+  if (!((req.method === 'GET' && url.pathname === '/api/status') || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -87,7 +87,7 @@ const server = http.createServer(async (req, res) => {
   if (!authorized(req)) {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
-  if (!AI_API_KEY || !AI_MODEL) {
+  if (req.method === 'GET' && url.pathname === '/api/status') {\n    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL) }, origin);\n  }\n  if (!AI_API_KEY || !AI_MODEL) {
     return send(res, 503, { error: 'AI provider is not configured yet. Set AI_API_KEY and AI_MODEL on the server.' }, origin);
   }
 
