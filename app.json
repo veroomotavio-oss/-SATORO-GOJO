@@ -7,8 +7,15 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "scheme": "satorogojo",
-    "android": { "package": "com.satorogojo.app" },
-    "web": { "bundler": "metro" },
-    "plugins": ["expo-router"]
+    "android": {
+      "package": "com.satorogojo.app"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ]
   }
 }
