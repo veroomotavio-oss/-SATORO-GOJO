@@ -38,7 +38,13 @@ before(async () => {
     const payload = JSON.parse(raw || '{}');
     const system = payload.messages?.[0]?.content || '';
     let content;
-    if (system.includes('execution engine')) {
+    if (system.includes('opportunity discovery engine')) {
+      content = JSON.stringify({ opportunities: [
+        { title: 'Digital menu setup', audience: 'Small independent cafes', problem: 'Menus are hard to update online', idea: 'Create simple mobile-friendly digital menus', startupCost: 'Zero upfront cost if using free hosting', firstTest: 'Ask three cafe owners to review a sample', risk: 'Willingness to pay is unverified' },
+        { title: 'Product photo assistance', audience: 'Small online sellers', problem: 'Product listings lack clear photos', idea: 'Offer basic product photo editing using free tools', startupCost: 'Zero upfront cost using existing phone and free tools', firstTest: 'Prepare one sample and request feedback', risk: 'Quality and demand need validation' },
+        { title: 'CV formatting service', audience: 'Job seekers', problem: 'CVs are difficult to read', idea: 'Offer clear CV formatting and proofreading', startupCost: 'Zero upfront cost with free document tools', firstTest: 'Create a sample template and test with volunteers', risk: 'Competition and local requirements need checking' }
+      ] });
+    } else if (system.includes('execution engine')) {
       content = JSON.stringify({ summary: 'Execution test passed.', agentResults: [{ agent: 'Research Agent', title: 'Market notes', deliverable: 'Draft research notes.', nextTasks: ['Verify sources'], needsExternalVerification: ['Current market size'] }], approvalRequired: ['Approve any publication.'] });
     } else if (system.includes('CEO planning agent')) {
       content = JSON.stringify({ summary: 'Plan test passed.', firstStep: 'Validate the idea.', workstreams: [{ agent: 'Research Agent', title: 'Research demand', objective: 'Assess customer demand.', tasks: ['Identify audience', 'Compare alternatives'] }], risks: ['Assumptions need validation.'], approvalRequired: ['Approve publishing.'] });
@@ -114,6 +120,20 @@ test('planner returns specialist workstreams', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.plan.workstreams[0].agent, 'Research Agent');
   assert.equal(data.plan.workstreams[0].tasks.length, 2);
+});
+
+
+test('discovery endpoint returns a validated zero-capital-first shortlist', async () => {
+  const response = await fetch(baseUrl + '/api/discover', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ goal: 'Find zero-capital business opportunities' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.opportunities.length, 3);
+  assert.equal(data.opportunities[0].title, 'Digital menu setup');
+  assert.ok(data.opportunities[0].firstTest);
 });
 
 test('execution rejects invalid workstreams and returns specialist drafts', async () => {
