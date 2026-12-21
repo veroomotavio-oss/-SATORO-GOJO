@@ -5,7 +5,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 ## Current foundation
 
 - Capture business opportunities with a target audience, customer problem and proposed solution.
-- Compare a three-option opportunity shortlist with an AI recommendation, cost/pricing assumptions, risks and free first tests. These are hypotheses, not verified market research.
+- Direct opportunity discovery by business category and target market, then compare exactly three options with an AI recommendation, cost/pricing assumptions, risks and free first tests. These are hypotheses, not verified market research.
 - Approve an opportunity to create a project, specialist tasks and initial internal business drafts.
 - Create projects, assign prioritized tasks, set task deadlines, flag overdue work, update project lifecycle status and monitor task completion.
 - Track open and completed work; workforce completion is an explicit owner review action.
