@@ -13,7 +13,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Local workspace records for opportunities, projects, tasks, notes, customers, finance, approvals, products and orders.
 - Owner Approval Centre with Pending, Approved and Rejected views; approval status is explicitly separate from actual external execution.
 - Local activity history for key workspace mutations, capped at 500 records and included in validated workspace backups; this is not a tamper-proof server audit log.
-- Workforce tasks remain open until the owner reviews the generated work and marks them complete.
+- Workforce tasks remain open until the owner reviews the generated work and marks them complete; each task can be assigned to a named specialist or left on automatic routing, with assignments retained in local workspace backups.
 - Project lifecycle controls (Planning, Active, Complete), task progress display and shareable project status reports listing open and reviewed tasks.
 - Saved specialist-run history is visible in Workforce, with timestamps and deliverable summaries retained locally.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
@@ -36,7 +36,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 
 ### Stage A — reliable business workspace
 - Finish project lifecycle, operational health indicators and backup integrity.
-- Improve task assignment, prioritisation, review status and project reporting.
+- Add task blocked-state reasons, specialist workload views and stronger review evidence before task completion.
 - Add stronger workspace data migration and recovery tests.
 
 ### Stage B — durable autonomy foundation
