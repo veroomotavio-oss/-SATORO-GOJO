@@ -4,6 +4,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const ACCESS_TOKEN = process.env.GOJO_ACCESS_TOKEN || '';
 const AI_API_KEY = process.env.AI_API_KEY || '';
+const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').trim().toLowerCase();
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
 
@@ -122,22 +123,48 @@ const server = http.createServer(async (req, res) => {
       { role: 'user', content: executing ? JSON.stringify({ goal: message, workstreams: Array.isArray(body.workstreams) ? body.workstreams.slice(0, 5) : [] }) : message },
     ];
 
-    const upstream = await fetch(AI_BASE_URL + '/chat/completions', {
-      method: 'POST',
-      headers: {
-        'authorization': 'Bearer ' + AI_API_KEY,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
-      signal: AbortSignal.timeout(45_000),
-    });
+    let upstream;
+    if (AI_PROVIDER === 'gemini') {
+      const geminiContents = messages.filter(item => item.role !== 'system').map(item => ({
+        role: item.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: item.content }],
+      }));
+      upstream = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent',
+        {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': AI_API_KEY,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: geminiContents,
+            generationConfig: { temperature: 0.4 },
+          }),
+          signal: AbortSignal.timeout(45_000),
+        },
+      );
+    } else if (AI_PROVIDER === 'openai') {
+      upstream = await fetch(AI_BASE_URL + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'authorization': 'Bearer ' + AI_API_KEY,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
+        signal: AbortSignal.timeout(45_000),
+      });
+    } else {
+      return send(res, 503, { error: 'Unsupported AI_PROVIDER. Use gemini or openai.' }, origin);
+    }
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const providerError = result?.error && typeof result.error === 'object'
         ? {
             message: typeof result.error.message === 'string' ? result.error.message.slice(0, 500) : 'No provider message supplied.',
-            type: typeof result.error.type === 'string' ? result.error.type.slice(0, 100) : undefined,
-            code: typeof result.error.code === 'string' ? result.error.code.slice(0, 100) : undefined,
+            type: typeof result.error.status === 'string' ? result.error.status.slice(0, 100) : (typeof result.error.type === 'string' ? result.error.type.slice(0, 100) : undefined),
+            code: typeof result.error.code === 'string' ? String(result.error.code).slice(0, 100) : undefined,
           }
         : { message: 'The provider returned an unreadable error response.' };
       console.error('AI provider request failed:', JSON.stringify({
@@ -150,7 +177,9 @@ const server = http.createServer(async (req, res) => {
         providerError,
       }, origin);
     }
-    const reply = result?.choices?.[0]?.message?.content;
+    const reply = AI_PROVIDER === 'gemini'
+      ? result?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('')
+      : result?.choices?.[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) {
       return send(res, 502, { error: 'AI provider returned an empty response.' }, origin);
     }
