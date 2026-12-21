@@ -14,7 +14,8 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Owner Approval Centre with Pending, Approved and Rejected views; approval status is explicitly separate from actual external execution.
 - Local activity history for key workspace mutations, capped at 500 records and included in validated workspace backups; this is not a tamper-proof server audit log.
 - Workforce tasks remain open until the owner reviews the generated work and marks them complete.
-- Project lifecycle controls (Planning, Active, Complete) and task progress display.
+- Project lifecycle controls (Planning, Active, Complete), task progress display and shareable project status reports listing open and reviewed tasks.
+- Saved specialist-run history is visible in Workforce, with timestamps and deliverable summaries retained locally.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
 - Sales-order lifecycle guards prevent invalid status jumps, prevent cancelling completed orders and restore reserved stock only for eligible pre-completion cancellations; reopening a cancelled order rechecks stock.
 - Local JSON backup/restore with record validation.
