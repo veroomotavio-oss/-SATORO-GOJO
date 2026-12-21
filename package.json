@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "build:android": "eas build --platform android --profile preview",
+    "build:android": "eas build --platform android --profile preview --auto-increment",
     "backend:start": "node backend/server.mjs",
     "test:backend": "node --test backend/server.test.mjs"
   },
