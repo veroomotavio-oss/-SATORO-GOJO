@@ -162,3 +162,15 @@ test('cloud workspace rejects requests without a Supabase user session', async (
   assert.equal(response.status, 401);
   assert.match(data.error, /Sign in/i);
 });
+
+
+test('cloud session refresh requires a refresh token', async () => {
+  const response = await fetch(baseUrl + '/api/account/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({}),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 400);
+  assert.match(data.error, /refresh token/i);
+});
