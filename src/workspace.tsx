@@ -22,7 +22,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
  const [customers,setCustomers]=useState<Customer[]>([]);
  const [financeEntries,setFinanceEntries]=useState<FinanceEntry[]>([]);
  const [approvals,setApprovals]=useState<ApprovalRequest[]>([]);
- const [ready,setReady]=useState(false);\n const [cloudToken,setCloudToken]=useState<string|null>(null);\n const [cloudStatus,setCloudStatus]=useState<'local'|'syncing'|'synced'|'error'>('local');\n const cloudReady=useRef(false);\n const syncTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [ready,setReady]=useState(false);
+ const [cloudToken,setCloudToken]=useState<string|null>(null);
+ const [cloudStatus,setCloudStatus]=useState<'local'|'syncing'|'synced'|'error'>('local');
+ const cloudReady=useRef(false);
+ const syncTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{ let alive=true; AsyncStorage.getItem(KEY).then(raw=>{ if(!alive)return; if(raw){try{const d=JSON.parse(raw);setOpportunities(d.opportunities||[]);setProjects(d.projects||[]);setTasks(d.tasks||[]);setNotes(d.notes||[]);setCustomers(d.customers||[]);setFinanceEntries(d.financeEntries||[]);setApprovals(d.approvals||[]);}catch{}} setReady(true); }).catch(()=>{if(alive)setReady(true);}); return ()=>{alive=false;}; },[]);
  useEffect(()=>{if(ready) AsyncStorage.setItem(KEY,JSON.stringify({opportunities,projects,tasks,notes,customers,financeEntries,approvals})).catch(()=>{});},[ready,opportunities,projects,tasks,notes,customers,financeEntries,approvals]);
  useEffect(()=>{let alive=true;const load=()=>{AsyncStorage.getItem(ACCOUNT_ACCESS_TOKEN_KEY).then(token=>{if(alive)setCloudToken(token||null);}).catch(()=>{});};load();const unsubscribe=subscribeCloudAccount(load);return()=>{alive=false;unsubscribe();};},[]);
