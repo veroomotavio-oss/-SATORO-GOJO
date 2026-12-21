@@ -13,7 +13,9 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Review up to 500 timestamped local activity records covering key workspace changes, including deadline changes; activity history is included in backups and is not represented as a tamper-proof cloud audit log.
 - Enforce a safe local sales-order lifecycle: Pending → Processing → Completed, with cancellation and stock restoration only before completion; cancelled orders can be reopened only when stock is available.
 - Save and organize research, customer insights, decisions, finance and marketing notes.
-- Review operating indicators for leads, pending orders, low stock and manually recorded net finances.
+- Track customer follow-up dates, prioritise overdue leads, and review operating indicators for leads, upcoming follow-ups, pending orders, low stock and manually recorded net finances.
+- Share a cashbook report containing recorded income, expenses and net totals, with a clear manual-records disclaimer.
+- Apply age-aware safety rules to AI-generated business ideas and plans, including adult involvement for legal, financial and external commitments.
 - Validate workspace backup records before restoring them.
 - Local persistence through AsyncStorage.
 - **GOJO AI Agent:** secured backend chat bridge, CEO goal planner, specialist workstream plans, risk/approval lists, and task queue handoff. The planner proposes work; it does not claim that specialist agents have executed it.
