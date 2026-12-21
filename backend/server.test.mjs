@@ -82,7 +82,7 @@ test('AI endpoints reject requests without a valid bearer token', async () => {
   assert.equal(response.status, 401);
 });
 
-test('authenticated status endpoint confirms token validity without requiring AI setup', async () => {
+test('authenticated status endpoint confirms token validity and AI readiness', async () => {
   const denied = await fetch(baseUrl + '/api/status');
   assert.equal(denied.status, 401);
   const response = await fetch(baseUrl + '/api/status', { headers: { authorization: `Bearer ${TOKEN}` } });
