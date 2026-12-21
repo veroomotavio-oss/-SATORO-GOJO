@@ -38,6 +38,18 @@ function rateAllowed(ip) {
   return current.count <= MAX_REQUESTS;
 }
 
+async function fetchWithRetry(makeRequest, attempts = 3) {
+  let lastResponse;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    lastResponse = await makeRequest();
+    if (![429, 500, 502, 503, 504].includes(lastResponse.status) || attempt === attempts - 1) return lastResponse;
+    const delayMs = 1000 * (2 ** attempt);
+    console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+  return lastResponse;
+}
+
 async function readJson(req) {
   let raw = '';
   for await (const chunk of req) {
@@ -129,7 +141,7 @@ const server = http.createServer(async (req, res) => {
         role: item.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: item.content }],
       }));
-      upstream = await fetch(
+      upstream = await fetchWithRetry(() => fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent',
         {
           method: 'POST',
@@ -144,7 +156,7 @@ const server = http.createServer(async (req, res) => {
           }),
           signal: AbortSignal.timeout(45_000),
         },
-      );
+      ));
     } else if (AI_PROVIDER === 'openai') {
       upstream = await fetch(AI_BASE_URL + '/chat/completions', {
         method: 'POST',
