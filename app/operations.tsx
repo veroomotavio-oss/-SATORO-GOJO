@@ -14,7 +14,7 @@ export default function OperationsScreen(){
  const saveCustomer=()=>{if(!customerName.trim())return;addCustomer(customerName,contact,customerNotes);setCustomerName('');setContact('');setCustomerNotes('');};
  const saveEntry=()=>{const n=Number(amount);if(!entryTitle.trim()||!Number.isFinite(n)||n<=0)return;addFinanceEntry(entryTitle,n,kind,category);setEntryTitle('');setAmount('');setCategory('');};
  const saveApproval=()=>{if(!approvalTitle.trim())return;addApproval(approvalTitle,approvalDescription);setApprovalTitle('');setApprovalDescription('');};
- const saveProduct=()=>{const p=Number(price),s=Number(stock);if(!productName.trim()||!Number.isFinite(p)||p<0||!Number.isInteger(s)||s<0)return;addProduct(productName,sku,p,s);setProductName('');setSku('');setPrice('');setStock('');};
+ const saveProduct=()=>{const p=Number(price),s=Number(stock);if(!productName.trim()||!price.trim()||!stock.trim()||!Number.isFinite(p)||p<=0||!Number.isInteger(s)||s<0)return;addProduct(productName,sku,p,s);setProductName('');setSku('');setPrice('');setStock('');};
  const saveOrder=()=>{const q=Number(orderQuantity);if(!selectedProduct||!orderCustomer.trim()||!Number.isInteger(q)||q<1){setOrderError('Enter a customer, choose a product and use a whole-number quantity.');return;}const ok=addOrder(orderCustomer,selectedProduct,q);if(!ok){setOrderError('Not enough stock is available for that quantity.');return;}setOrderError('');setOrderCustomer('');setOrderQuantity('1');};
  return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle="Manage customer records, product inventory, sales orders, cashbook entries and owner approvals. Records are stored on this device only.">
   <Panel title={`CUSTOMER PIPELINE · ${customers.length}`}>
