@@ -70,6 +70,8 @@ test('health reports configuration without exposing secrets', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.ok, true);
   assert.equal(data.aiConfigured, true);
+  assert.equal(data.aiProvider, 'openai');
+  assert.equal(data.aiModel, 'test-model');
   assert.equal(data.authenticationConfigured, true);
   assert.equal(JSON.stringify(data).includes(TOKEN), false);
 });
@@ -173,4 +175,18 @@ test('cloud session refresh requires a refresh token', async () => {
   const data = await response.json();
   assert.equal(response.status, 400);
   assert.match(data.error, /refresh token/i);
+});
+
+
+test('live AI provider test performs a real provider request and reports the configured model', async () => {
+  const response = await fetch(baseUrl + '/api/ai/test', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+    body: '{}',
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.ok, true);
+  assert.equal(data.provider, 'openai');
+  assert.equal(data.model, 'test-model');
 });
