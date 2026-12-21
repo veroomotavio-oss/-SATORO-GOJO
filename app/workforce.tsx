@@ -7,6 +7,7 @@ import type {GojoExecutionRun} from '../src/gojo-api';
 
 const AGENTS=['Research Agent','Website Agent','Marketing Agent','Sales Agent','Finance Agent'];
 function classify(title:string){const t=title.toLowerCase();if(/website|store|landing|product|catalog|web/.test(t))return 'Website Agent';if(/marketing|content|campaign|social|brand/.test(t))return 'Marketing Agent';if(/sales|customer|lead|offer|support/.test(t))return 'Sales Agent';if(/budget|finance|price|cost|cash|revenue/.test(t))return 'Finance Agent';return 'Research Agent';}
+const localDateKey=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export default function WorkforceScreen(){
  const {tasks,projects,reviewTask,reopenTask,assignTask,setTaskBlocked}=useWorkspace();
  const [working,setWorking]=useState(false),[error,setError]=useState(''),[latest,setLatest]=useState<GojoExecutionRun|null>(null);
@@ -14,7 +15,7 @@ export default function WorkforceScreen(){
  const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({}),[blockNotes,setBlockNotes]=useState<Record<string,string>>({}),[taskFeedback,setTaskFeedback]=useState<Record<string,string>>({});
  useEffect(()=>{let active=true;loadGojoRuns().then(r=>{if(active)setHistory(r);}).catch(()=>{});return()=>{active=false;};},[]);
  const priorityRank={High:0,Medium:1,Low:2};const open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(a.dueAt?new Date(a.dueAt).getTime():Number.MAX_SAFE_INTEGER)-(b.dueAt?new Date(b.dueAt).getTime():Number.MAX_SAFE_INTEGER)||new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()),runnable=open.filter(t=>!t.blockedReason),blocked=open.filter(t=>!!t.blockedReason),done=tasks.filter(t=>t.done);
- const today=new Date().toISOString().slice(0,10);const overdue=open.filter(t=>t.dueAt&&t.dueAt<today&&!t.blockedReason).length;const dueSoon=open.filter(t=>t.dueAt&&t.dueAt>=today&&t.dueAt<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)).length;
+ const today=localDateKey();const overdue=open.filter(t=>t.dueAt&&t.dueAt<today&&!t.blockedReason).length;const dueSoon=open.filter(t=>t.dueAt&&t.dueAt>=today&&t.dueAt<=localDateKey(new Date(Date.now()+7*86400000))).length;
  const workload=AGENTS.map(agent=>{const assigned=open.filter(t=>(t.assignedAgent||classify(t.title))===agent);return {agent,ready:assigned.filter(t=>!t.blockedReason).length,blocked:assigned.filter(t=>!!t.blockedReason).length};});
  const runWork=async()=>{if(working||runnable.length===0)return;setWorking(true);setError('');setLatest(null);try{
   const grouped=new Map<string,string[]>();for(const t of runnable.slice(0,20)){const prefix=t.title.match(/^\[(Research Agent|Website Agent|Marketing Agent|Sales Agent|Finance Agent)\]\s*/);const agent=t.assignedAgent||prefix?.[1]||classify(t.title);const list=grouped.get(agent)||[];if(list.length<4)list.push(t.title.replace(/^\[[^\]]+\]\s*/,''));grouped.set(agent,list);}
