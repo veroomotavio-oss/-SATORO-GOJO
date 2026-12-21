@@ -110,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && url.pathname === '/api/status') || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && url.pathname === '/api/status') || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -130,9 +130,10 @@ const server = http.createServer(async (req, res) => {
     const body = await readJson(req);
     const planning = url.pathname === '/api/plan';
     const executing = url.pathname === '/api/execute';
-    const message = typeof (planning || executing ? body.goal : body.message) === 'string' ? (planning || executing ? body.goal : body.message).trim() : '';
+    const discovering = url.pathname === '/api/discover';
+    const message = typeof (planning || executing || discovering ? body.goal : body.message) === 'string' ? (planning || executing || discovering ? body.goal : body.message).trim() : '';
     if (!message || message.length > 8000) {
-      return send(res, 400, { error: (planning || executing ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
+      return send(res, 400, { error: (planning || executing || discovering ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
     if (executing) {
       const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
@@ -143,7 +144,9 @@ const server = http.createServer(async (req, res) => {
       if (!body.workstreams.length) return send(res, 400, { error: 'No valid specialist workstreams were supplied.' }, origin);
     }
     const history = !planning && !executing && Array.isArray(body.history) ? body.history.slice(-12) : [];
-    const systemPrompt = executing
+    const systemPrompt = discovering
+      ? 'You are the SATORO GOJO opportunity discovery engine. Generate 3–5 realistic business opportunities suitable for an owner who prioritises zero upfront capital, then very low startup cost. Treat Qatar as the initial market without assuming a city. Do not claim live research, verified demand, contacted customers, confirmed suppliers, or checked legal requirements. Clearly label assumptions and validation steps. Prefer ideas that can be tested manually with free tools. Output ONLY valid JSON, no markdown, with this shape: {"opportunities":[{"title":"short business name","audience":"specific customer group","problem":"customer problem","idea":"specific proposed offer","startupCost":"zero or clearly stated low-cost estimate with currency/assumptions","firstTest":"practical first validation test","risk":"main risk to verify"}]}. Return 3–5 distinct ideas, rank zero-capital options first, and never invent evidence or revenue guarantees.'
+      : executing
       ? 'You are the SATORO GOJO AI workforce execution engine. The user has approved generating internal work products for a business goal. Produce concrete useful drafts and analyses for each supplied specialist workstream. Do not browse or claim to have verified live facts; clearly label assumptions and research questions that need real-world validation. Do not publish, send messages, contact people, access accounts, spend money, or change external systems. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","agentResults":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","deliverable":"substantial useful draft or analysis in plain text","nextTasks":["string"],"needsExternalVerification":["string"]}],"approvalRequired":["external action requiring owner approval"]}. Return one result per supplied workstream, concise but actionable. Never suggest deception, spam, or bypassing platform rules.'
       : planning
       ? 'You are the CEO planning agent for SATORO GOJO. Turn the owner goal into a realistic, low-cost plan. You coordinate exactly these specialist roles: Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent. Do not claim work has been executed. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","firstStep":"string","workstreams":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","objective":"string","tasks":["string"]}],"risks":["string"],"approvalRequired":["string"]}. Include 3-5 relevant workstreams, 2-4 actionable tasks per workstream, concise text, realistic free-first actions. Never suggest deception, spam, or bypassing platform rules. Any publishing, sending, account changes or spending must be listed under approvalRequired.'
@@ -172,7 +175,7 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: geminiContents,
-            generationConfig: planning || executing ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
+            generationConfig: planning || executing || discovering ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
           }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
@@ -243,9 +246,15 @@ const server = http.createServer(async (req, res) => {
     if (typeof reply !== 'string' || !reply.trim()) {
       return send(res, 502, { error: 'AI provider returned an empty response.' }, origin);
     }
-    if (planning || executing) {
+    if (planning || executing || discovering) {
       try {
         const plan = extractJsonObject(reply);
+        if (discovering) {
+          if (!plan || !Array.isArray(plan.opportunities) || plan.opportunities.length < 3 || plan.opportunities.length > 5) throw new Error('Invalid opportunity shortlist.');
+          const opportunities = plan.opportunities.filter(x => x && ['title','audience','problem','idea','startupCost','firstTest','risk'].every(k => typeof x[k] === 'string' && x[k].trim())).slice(0, 5).map(x => ({ title:x.title.slice(0,120), audience:x.audience.slice(0,240), problem:x.problem.slice(0,500), idea:x.idea.slice(0,700), startupCost:x.startupCost.slice(0,180), firstTest:x.firstTest.slice(0,400), risk:x.risk.slice(0,300) }));
+          if (opportunities.length < 3) throw new Error('Opportunity shortlist contained fewer than three valid ideas.');
+          return send(res, 200, { opportunities, model: responseModel }, origin);
+        }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
           if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.agentResults) || plan.agentResults.length < 1 || plan.agentResults.length > 5) throw new Error('Invalid execution result.');
