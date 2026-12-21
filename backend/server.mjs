@@ -6,6 +6,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 const ACCESS_TOKEN = process.env.GOJO_ACCESS_TOKEN || '';
 const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').trim().toLowerCase();
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || (AI_PROVIDER === 'openai' ? AI_API_KEY : '');
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || (AI_PROVIDER === 'gemini' ? AI_API_KEY : '');
+const PRIMARY_AI_API_KEY = AI_PROVIDER === 'gemini' ? GEMINI_API_KEY : AI_PROVIDER === 'openai' ? OPENAI_API_KEY : '';
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
 const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
@@ -169,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       ok: true,
       service: 'satoro-gojo-backend',
-      aiConfigured: Boolean(AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)),
+      aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)),
       aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported',
       aiModel: AI_MODEL || null,
       authenticationConfigured: Boolean(ACCESS_TOKEN),
@@ -187,10 +190,10 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
-    if (!AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
+    if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
       return send(res, 503, { ok: false, error: 'Configure a supported AI provider, API key and model on the backend first.' }, origin);
     }
     try {
@@ -199,7 +202,7 @@ const server = http.createServer(async (req, res) => {
       if (AI_PROVIDER === 'openai') {
         upstream = await fetchWithRetry(() => fetch(AI_BASE_URL + '/chat/completions', {
           method: 'POST',
-          headers: { authorization: 'Bearer ' + AI_API_KEY, 'content-type': 'application/json' },
+          headers: { authorization: 'Bearer ' + OPENAI_API_KEY, 'content-type': 'application/json' },
           body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'user', content: 'Reply with exactly: GOJO AI connection verified.' }], max_tokens: 30, temperature: 0 }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         }), 2);
@@ -212,7 +215,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         upstream = await fetchWithRetry(() => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent', {
           method: 'POST',
-          headers: { 'x-goog-api-key': AI_API_KEY, 'content-type': 'application/json' },
+          headers: { 'x-goog-api-key': GEMINI_API_KEY, 'content-type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: GOJO AI connection verified.' }] }], generationConfig: { maxOutputTokens: 30, temperature: 0 } }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         }), 2);
@@ -280,7 +283,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud workspace request failed.' }, origin);
     }
   }
-  if (!AI_API_KEY || !AI_MODEL) {
+  if (!PRIMARY_AI_API_KEY || !AI_MODEL) {
     return send(res, 503, { error: 'AI provider is not configured yet. Set AI_API_KEY and AI_MODEL on the server.' }, origin);
   }
 
@@ -324,7 +327,7 @@ const server = http.createServer(async (req, res) => {
         {
           method: 'POST',
           headers: {
-            'x-goog-api-key': AI_API_KEY,
+            'x-goog-api-key': GEMINI_API_KEY,
             'content-type': 'application/json',
           },
           body: JSON.stringify({
@@ -367,7 +370,7 @@ const server = http.createServer(async (req, res) => {
       upstream = await fetch(AI_BASE_URL + '/chat/completions', {
         method: 'POST',
         headers: {
-          'authorization': 'Bearer ' + AI_API_KEY,
+          'authorization': 'Bearer ' + OPENAI_API_KEY,
           'content-type': 'application/json',
         },
         body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
