@@ -2,6 +2,7 @@ import React,{useMemo,useState} from 'react';
 import {Share,Text,View} from 'react-native';
 import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
+const localDateKey=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const money=(n:number)=>new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 export default function OperationsScreen(){
  const {customers,addCustomer,updateCustomerStage,setCustomerFollowUp,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval,products,orders,addProduct,adjustStock,addOrder,updateOrderStatus}=useWorkspace();
@@ -16,7 +17,7 @@ export default function OperationsScreen(){
  const lowStock=products.filter(p=>p.stock<=5);
  const pendingOrders=orders.filter(o=>o.status==='Pending').length;
  const activeLeads=customers.filter(c=>c.stage==='Lead').length;
- const today=new Date().toISOString().slice(0,10);const overdueFollowUps=customers.filter(c=>c.stage==='Lead'&&c.followUpAt&&c.followUpAt<today).length;const dueToday=customers.filter(c=>c.stage==='Lead'&&c.followUpAt===today).length;const dueNext7=customers.filter(c=>c.stage==='Lead'&&c.followUpAt&&c.followUpAt>today&&c.followUpAt<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)).length;
+ const today=localDateKey();const overdueFollowUps=customers.filter(c=>c.stage==='Lead'&&c.followUpAt&&c.followUpAt<today).length;const dueToday=customers.filter(c=>c.stage==='Lead'&&c.followUpAt===today).length;const dueNext7=customers.filter(c=>c.stage==='Lead'&&c.followUpAt&&c.followUpAt>today&&c.followUpAt<=localDateKey(new Date(Date.now()+7*86400000))).length;
  const recordedNet=totals.Income-totals.Expense;
  const sortedCustomers=[...customers].sort((a,b)=>{const stageRank={Lead:0,Customer:1,Archived:2};const stage=stageRank[a.stage]-stageRank[b.stage];if(stage!==0)return stage;const ad=a.followUpAt||'9999-12-31',bd=b.followUpAt||'9999-12-31';return ad.localeCompare(bd)||new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();});
  const saveCustomer=()=>{if(!customerName.trim())return;addCustomer(customerName,contact,customerNotes);setCustomerName('');setContact('');setCustomerNotes('');};
