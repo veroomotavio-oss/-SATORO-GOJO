@@ -151,8 +151,9 @@ const server = http.createServer(async (req, res) => {
       : planning
       ? 'You are the CEO planning agent for SATORO GOJO. Turn the owner goal into a realistic, low-cost plan. You coordinate exactly these specialist roles: Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent. Do not claim work has been executed. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","firstStep":"string","workstreams":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","objective":"string","tasks":["string"]}],"risks":["string"],"approvalRequired":["string"]}. Include 3-5 relevant workstreams, 2-4 actionable tasks per workstream, concise text, realistic free-first actions. Never suggest deception, spam, or bypassing platform rules. Any publishing, sending, account changes or spending must be listed under approvalRequired.'
       : 'You are GOJO, the planning assistant inside SATORO GOJO. Help the owner research, plan and manage legitimate business projects. Be clear about uncertainty. Do not claim to have performed external actions. Prepare plans and drafts; ask for explicit approval before sending messages, spending money, publishing content, or changing external accounts.';
+    const safeSystemPrompt = systemPrompt + ' The owner may be under 18. Only suggest age-appropriate, lawful, low-risk ideas. Never recommend restricted or age-gated goods or services, adult content, gambling, intoxicants, weapons, or high-risk financial or health products. Never help bypass age limits, identity checks, laws or platform rules. Do not advise meeting strangers alone, sharing personal data, signing contracts, registering accounts, opening financial/payment accounts or spending money without parent or guardian involvement. Flag legal, financial, safety and business obligations for adult and qualified professional verification. Keep outreach consent-based and never spam.';
     const messages = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: safeSystemPrompt },
       ...history.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string').map(item => ({ role: item.role, content: item.content.slice(0, 4000) })),
       { role: 'user', content: executing ? JSON.stringify({ goal: message, workstreams: Array.isArray(body.workstreams) ? body.workstreams.slice(0, 5) : [] }) : message },
     ];
@@ -173,7 +174,7 @@ const server = http.createServer(async (req, res) => {
             'content-type': 'application/json',
           },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
+            systemInstruction: { parts: [{ text: safeSystemPrompt }] },
             contents: geminiContents,
             generationConfig: planning || executing || discovering ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
           }),
