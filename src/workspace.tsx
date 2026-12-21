@@ -43,7 +43,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   approveOpportunity:(id)=>{const found=opportunities.find(x=>x.id===id);if(!found)return null;const projectId=makeId();setProjects(v=>[{id:projectId,name:found.title,description:found.idea+' Audience: '+found.audience+'. Problem: '+found.problem,status:'Planning',createdAt:new Date().toISOString(),opportunityId:id},...v]);setOpportunities(v=>v.map(x=>x.id===id?{...x,status:'Approved'}:x));return projectId;},
   addProject:(name,description)=>{const id=makeId();setProjects(v=>[{id,name:name.trim(),description:description.trim(),status:'Planning',createdAt:new Date().toISOString()},...v]);return id;},
   updateProjectStatus:(id,status)=>setProjects(v=>v.map(p=>p.id===id?{...p,status}:p)),
-  addTask:(title,projectId,priority)=>setTasks(v=>[{id:makeId(),title:title.trim(),projectId,priority,done:false,createdAt:new Date().toISOString()},...v]),
+  addTask:(title,projectId,priority)=>setTasks(v=>{const normalized=title.trim().toLowerCase();if(!normalized||v.some(t=>t.projectId===projectId&&t.title.trim().toLowerCase()===normalized))return v;return [{id:makeId(),title:title.trim(),projectId,priority,done:false,createdAt:new Date().toISOString()},...v];}),
   toggleTask:(id)=>setTasks(v=>v.map(t=>t.id===id?{...t,done:!t.done}:t)),
   addNote:(title,body,category)=>setNotes(v=>[{id:makeId(),title:title.trim(),body:body.trim(),category,createdAt:new Date().toISOString()},...v]),
   deleteNote:(id)=>setNotes(v=>v.filter(n=>n.id!==id))
