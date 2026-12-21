@@ -15,7 +15,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Save and organize research, customer insights, decisions, finance and marketing notes.
 - Track customer follow-up dates, prioritise overdue leads, and review operating indicators for leads, upcoming follow-ups, pending orders, low stock and manually recorded net finances.
 - Share a cashbook report containing recorded income, expenses and net totals, with a clear manual-records disclaimer.
-- Apply age-aware safety rules to AI-generated business ideas and plans, including adult involvement for legal, financial and external commitments.
+- Apply proportionate, age-aware safeguards to AI-generated business ideas and plans. Adult involvement is reserved for users who are not legally eligible to independently handle contracts, accounts or spending; ordinary business planning remains available.
 - Validate workspace backup records before restoring them.
 - Local persistence through AsyncStorage.
 - **GOJO AI Agent:** secured backend chat bridge, CEO goal planner, specialist workstream plans, risk/approval lists, and task queue handoff. The planner proposes work; it does not claim that specialist agents have executed it.
