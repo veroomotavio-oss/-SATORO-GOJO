@@ -29,3 +29,27 @@ create policy "Owners can update their GOJO workspace"
   with check (auth.uid() = user_id);
 
 grant select, insert, update on public.gojo_workspaces to authenticated;
+
+-- Durable, owner-scoped history for specialist work products.
+create table if not exists public.gojo_agent_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  goal text not null check (char_length(goal) between 1 and 8000),
+  summary text not null check (char_length(summary) between 1 and 4000),
+  agent_results jsonb not null check (jsonb_typeof(agent_results) = 'array'),
+  approval_required jsonb not null default '[]'::jsonb check (jsonb_typeof(approval_required) = 'array'),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists gojo_agent_runs_user_created_idx
+  on public.gojo_agent_runs (user_id, created_at desc);
+
+alter table public.gojo_agent_runs enable row level security;
+
+drop policy if exists "Owners can read their GOJO agent runs" on public.gojo_agent_runs;
+create policy "Owners can read their GOJO agent runs"
+  on public.gojo_agent_runs for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+grant select on public.gojo_agent_runs to authenticated;
