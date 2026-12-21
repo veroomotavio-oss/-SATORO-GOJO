@@ -1,55 +1,22 @@
-import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useWorkspace } from '../src/workspace';
 import { Action, Empty, Field, Item, Page, Panel } from '../src/ui';
-
-export default function AgentScreen() {
-  const { projects, tasks, addTask } = useWorkspace();
-  const [request, setRequest] = useState('');
-  const [priority, setPriority] = useState<'Low' | 'Medium' | 'High'>('Medium');
-  const [selectedProject, setSelectedProject] = useState('');
-  const projectId = selectedProject || projects[0]?.id || '';
-
-  const queueTask = () => {
-    if (!request.trim() || !projectId) return;
-    addTask(request.trim(), projectId, priority);
-    setRequest('');
-  };
-
-  return (
-    <Page kicker="GOJO AGENT · FOUNDATION MODE" title="AI AGENT" subtitle="Your command centre for business work. This first version organizes approved tasks; it does not yet connect to a live AI model or execute external actions.">
-      <Panel title="AGENT CONNECTION">
-        <View style={{ borderWidth: 1, borderColor: '#6B4B36', backgroundColor: '#21170F', borderRadius: 10, padding: 12 }}>
-          <Text style={{ color: '#F0C18D', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>AI PROVIDER: NOT CONNECTED</Text>
-          <Text style={{ color: '#B9A58E', fontSize: 11, lineHeight: 18, marginTop: 7 }}>Free-first mode is active. No paid API is configured and no API key is stored in this app. We will connect an AI provider after choosing a suitable option and confirming its cost.</Text>
-        </View>
-      </Panel>
-
-      <Panel title="TASK INTAKE">
-        <Field label="WHAT SHOULD GOJO HELP ORGANIZE?" value={request} onChangeText={setRequest} placeholder="Example: Prepare a launch checklist for my social media service" multiline />
-        {projects.length === 0 ? <Empty text="Create a project in Build first. Then you can add work to its task queue here." /> : <>
-          <Text style={{ color: '#A99ABF', fontSize: 9, marginBottom: 8 }}>SAVE UNDER PROJECT: {projects.find(p => p.id === projectId)?.name || 'Choose a project'}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 12 }}>
-            {projects.map(p => <Text key={p.id} onPress={() => setSelectedProject(p.id)} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, overflow: 'hidden', backgroundColor: projectId === p.id ? '#493065' : '#211632', color: '#F7F3FF', fontSize: 9 }}>{projectId === p.id ? '✓ ' : ''}{p.name}</Text>)}
-          </View>
-          <Text style={{ color: '#A99ABF', fontSize: 9, marginBottom: 8 }}>PRIORITY: {priority.toUpperCase()}</Text>
-          <View style={{ flexDirection: 'row', gap: 7, marginBottom: 12 }}>
-            {(['Low', 'Medium', 'High'] as const).map(v => <Text key={v} onPress={() => setPriority(v)} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, overflow: 'hidden', backgroundColor: priority === v ? '#493065' : '#211632', color: '#F7F3FF', fontSize: 9 }}>{priority === v ? '✓ ' : ''}{v}</Text>)}
-          </View>
-          <Action label="ADD TO TASK QUEUE" onPress={queueTask} />
-        </>}
-      </Panel>
-
-      <Panel title={`CURRENT WORK QUEUE · ${tasks.filter(t => !t.done).length}`}>
-        {tasks.filter(t => !t.done).length === 0 ? <Empty text="No queued tasks yet. Add a task above or create one in Build." /> : tasks.filter(t => !t.done).slice(0, 8).map(t => <Item key={t.id} title={t.title} detail={`Project: ${projects.find(p => p.id === t.projectId)?.name || 'Unknown'}`} tag={t.priority} />)}
-      </Panel>
-
-      <Panel title="NEXT CAPABILITIES">
-        <Item title="AI planning and conversation" detail="Connect a model through a secure server-side endpoint. The app must never contain provider secret keys." tag="PLANNED" />
-        <Item title="Business tools" detail="Customer records, offers, invoices and business reporting." tag="PLANNED" />
-        <Item title="Connected services" detail="Email, messaging and payment integrations using official APIs and user-granted permissions." tag="PLANNED" />
-        <Item title="Approval-controlled automation" detail="The agent can prepare actions; sensitive actions such as sending messages or spending money require your approval." tag="PLANNED" />
-      </Panel>
-    </Page>
-  );
+import { ChatMessage, getBackendSettings, sendGojoMessage } from '../src/gojo-api';
+const C={white:'#F7F3FF',muted:'#9A91AD',purple:'#D0B9FF',line:'#302441'};
+export default function AgentScreen(){
+ const {projects,tasks,addTask}=useWorkspace();
+ const [request,setRequest]=useState('');const [priority,setPriority]=useState<'Low'|'Medium'|'High'>('Medium');const [selectedProject,setSelectedProject]=useState('');
+ const [messages,setMessages]=useState<ChatMessage[]>([]);const [draft,setDraft]=useState('');const [sending,setSending]=useState(false);const [backendReady,setBackendReady]=useState(false);const [chatError,setChatError]=useState('');
+ const scrollRef=useRef<ScrollView>(null);const projectId=selectedProject||projects[0]?.id||'';
+ useEffect(()=>{getBackendSettings().then(v=>setBackendReady(Boolean(v.url&&v.token))).catch(()=>setBackendReady(false));},[]);
+ const queueTask=()=>{if(!request.trim()||!projectId)return;addTask(request.trim(),projectId,priority);setRequest('');};
+ const send=async()=>{const text=draft.trim();if(!text||sending)return;const prior=messages.slice(-12);setMessages(v=>[...v,{role:'user',content:text}]);setDraft('');setSending(true);setChatError('');try{const reply=await sendGojoMessage(text,prior);setMessages(v=>[...v,{role:'assistant',content:reply}]);}catch(e){setChatError(e instanceof Error?e.message:'GOJO could not reach the AI service.');}finally{setSending(false);setTimeout(()=>scrollRef.current?.scrollToEnd({animated:true}),100);}};
+ return <KeyboardAvoidingView style={{flex:1,backgroundColor:'#080612'}} behavior={Platform.OS==='ios'?'padding':undefined}><Page kicker="GOJO AGENT · AI WORKSPACE" title="GOJO AI AGENT" subtitle="Chat through the secured backend. GOJO can plan and advise; external actions need integrations and your approval.">
+ <Panel title="BACKEND STATUS"><View style={{borderWidth:1,borderColor:backendReady?'#34533F':'#6B4B36',backgroundColor:backendReady?'#101A15':'#21170F',borderRadius:10,padding:12}}><Text style={{color:backendReady?'#82D6A2':'#F0C18D',fontSize:10,fontWeight:'900',letterSpacing:1}}>{backendReady?'BACKEND SETTINGS FOUND':'BACKEND NOT CONFIGURED'}</Text><Text style={{color:C.muted,fontSize:11,lineHeight:18,marginTop:7}}>{backendReady?'URL and access token are saved. Chat will work when the server is deployed and an AI provider is configured.':'Open AI Connection to save your deployed backend URL and access token. The server also needs an AI provider configured.'}</Text></View></Panel>
+ <Panel title="CHAT WITH GOJO"><ScrollView ref={scrollRef} style={{maxHeight:390}} contentContainerStyle={{gap:10}} keyboardShouldPersistTaps="handled">{messages.length===0?<Empty text="Ask GOJO to research an idea, plan a launch or organise business work."/>:messages.map((m,i)=><View key={i} style={{alignSelf:m.role==='user'?'flex-end':'flex-start',maxWidth:'92%',backgroundColor:m.role==='user'?'#392653':'#171121',borderWidth:1,borderColor:m.role==='user'?'#684A91':C.line,borderRadius:12,padding:11}}><Text style={{color:m.role==='user'?C.purple:'#9F8CC1',fontSize:8,fontWeight:'900',letterSpacing:1,marginBottom:6}}>{m.role==='user'?'YOU':'GOJO'}</Text><Text selectable style={{color:C.white,fontSize:12,lineHeight:19}}>{m.content}</Text></View>)}{sending?<View style={{flexDirection:'row',alignItems:'center',gap:8,padding:8}}><ActivityIndicator size="small" color={C.purple}/><Text style={{color:C.muted,fontSize:10}}>GOJO is thinking…</Text></View>:null}</ScrollView>{chatError?<Text style={{color:'#F0A08E',fontSize:10,lineHeight:16,marginTop:10}}>{chatError}</Text>:null}<TextInput value={draft} onChangeText={setDraft} placeholder="Give GOJO a business task…" placeholderTextColor="#70667F" multiline style={{minHeight:48,maxHeight:110,borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:'#0C0915',padding:12,color:C.white,fontSize:12,marginTop:12,marginBottom:9}}/><Action label={sending?'GOJO IS THINKING…':'SEND TO GOJO'} onPress={send}/></Panel>
+ <Panel title="TASK INTAKE · LOCAL QUEUE"><Field label="WHAT SHOULD GOJO HELP ORGANIZE?" value={request} onChangeText={setRequest} placeholder="Example: Prepare a launch checklist" multiline/>{projects.length===0?<Empty text="Create a project in Build first. Then add work to its queue here."/>:<><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>SAVE UNDER PROJECT: {projects.find(p=>p.id===projectId)?.name||'Choose a project'}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:7,marginBottom:12}}>{projects.map(p=><Text key={p.id} onPress={()=>setSelectedProject(p.id)} style={{paddingHorizontal:10,paddingVertical:8,borderRadius:8,overflow:'hidden',backgroundColor:projectId===p.id?'#493065':'#211632',color:C.white,fontSize:9}}>{projectId===p.id?'✓ ':''}{p.name}</Text>)}</View><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>PRIORITY: {priority.toUpperCase()}</Text><View style={{flexDirection:'row',gap:7,marginBottom:12}}>{(['Low','Medium','High'] as const).map(v=><Text key={v} onPress={()=>setPriority(v)} style={{paddingHorizontal:10,paddingVertical:8,borderRadius:8,overflow:'hidden',backgroundColor:priority===v?'#493065':'#211632',color:C.white,fontSize:9}}>{priority===v?'✓ ':''}{v}</Text>)}</View><Action label="ADD TO TASK QUEUE" onPress={queueTask}/></>}</Panel>
+ <Panel title={`CURRENT WORK QUEUE · ${tasks.filter(t=>!t.done).length}`}>{tasks.filter(t=>!t.done).length===0?<Empty text="No queued tasks yet."/>:tasks.filter(t=>!t.done).slice(0,8).map(t=><Item key={t.id} title={t.title} detail={`Project: ${projects.find(p=>p.id===t.projectId)?.name||'Unknown'}`} tag={t.priority}/>)}</Panel>
+ <Panel title="NEXT CAPABILITIES"><Item title="CEO and specialist agents" detail="Delegate research, website, marketing, sales and finance tasks through a central planner." tag="NEXT BUILD"/><Item title="Approval-controlled automation" detail="Publishing, messaging, spending and external account changes stay behind your approval." tag="REQUIRED"/></Panel>
+ </Page></KeyboardAvoidingView>;
 }
