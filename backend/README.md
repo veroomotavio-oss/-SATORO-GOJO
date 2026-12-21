@@ -25,7 +25,7 @@ Set these on the server/hosting provider, never inside the Android app:
 | `GOJO_ACCESS_TOKEN` | Required bearer token for app-to-backend requests |
 | `AI_PROVIDER` | `openai` or `gemini`; defaults to `openai`. Selects the active provider. |
 | `AI_API_KEY` | Legacy single-key setting for the selected primary provider; prefer provider-specific keys below |\n| `OPENAI_API_KEY` | Private OpenAI API key. Used when `AI_PROVIDER=openai`. |\n| `GEMINI_API_KEY` | Private Google Gemini API key. Used when `AI_PROVIDER=gemini`. |
-| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |
+| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |\n| `GEMINI_BASE_URL` | Gemini API base URL; defaults to https://generativelanguage.googleapis.com/v1beta |
 | `AI_MODEL` | Model identifier required for AI requests; use a model supported by the selected provider |
 | `AI_FALLBACK_MODEL` | Optional Gemini fallback model |
 | `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
