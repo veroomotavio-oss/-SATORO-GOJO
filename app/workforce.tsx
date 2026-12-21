@@ -10,7 +10,8 @@ function classify(title:string){const t=title.toLowerCase();if(/website|store|la
 export default function WorkforceScreen(){
  const {tasks,projects,reviewTask,reopenTask,assignTask,setTaskBlocked}=useWorkspace();
  const [working,setWorking]=useState(false),[error,setError]=useState(''),[latest,setLatest]=useState<GojoExecutionRun|null>(null);
- const [history,setHistory]=useState<GojoExecutionRun[]>([]);\n const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({}),[blockNotes,setBlockNotes]=useState<Record<string,string>>({}),[taskFeedback,setTaskFeedback]=useState<Record<string,string>>({});
+ const [history,setHistory]=useState<GojoExecutionRun[]>([]);
+ const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({}),[blockNotes,setBlockNotes]=useState<Record<string,string>>({}),[taskFeedback,setTaskFeedback]=useState<Record<string,string>>({});
  useEffect(()=>{let active=true;loadGojoRuns().then(r=>{if(active)setHistory(r);}).catch(()=>{});return()=>{active=false;};},[]);
  const priorityRank={High:0,Medium:1,Low:2};const open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()),runnable=open.filter(t=>!t.blockedReason),blocked=open.filter(t=>!!t.blockedReason),done=tasks.filter(t=>t.done);
  const workload=AGENTS.map(agent=>{const assigned=open.filter(t=>(t.assignedAgent||classify(t.title))===agent);return {agent,ready:assigned.filter(t=>!t.blockedReason).length,blocked:assigned.filter(t=>!!t.blockedReason).length};});
