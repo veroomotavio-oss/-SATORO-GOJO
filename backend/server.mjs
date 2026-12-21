@@ -7,6 +7,7 @@ const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').trim().toLowerCase();
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
+const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -38,12 +39,15 @@ function rateAllowed(ip) {
   return current.count <= MAX_REQUESTS;
 }
 
-async function fetchWithRetry(makeRequest, attempts = 3) {
+const RETRYABLE_AI_STATUSES = new Set([429, 500, 502, 503, 504]);
+const AI_REQUEST_TIMEOUT_MS = 18_000;
+
+async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     lastResponse = await makeRequest();
-    if (![429, 500, 502, 503, 504].includes(lastResponse.status) || attempt === attempts - 1) return lastResponse;
-    const delayMs = 1000 * (2 ** attempt);
+    if (!RETRYABLE_AI_STATUSES.has(lastResponse.status) || attempt === attempts - 1) return lastResponse;
+    const delayMs = 800;
     console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
     await new Promise(resolve => setTimeout(resolve, delayMs));
   }
@@ -155,31 +159,35 @@ const server = http.createServer(async (req, res) => {
             contents: geminiContents,
             generationConfig: { temperature: 0.4 },
           }),
-          signal: AbortSignal.timeout(45_000),
+          signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
       ));
-      if (upstream.status === 503) {
-        const fallbackModel = 'gemini-3.5-flash-lite';
-        console.warn(`Primary Gemini model ${AI_MODEL} is unavailable; trying fallback model ${fallbackModel}.`);
-        const fallbackContents = geminiContents;
-        const fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(fallbackModel) + ':generateContent';
-        const fallbackRequest = () => fetch(fallbackUrl, {
-          method: 'POST',
-          headers: {
-            'x-goog-api-key': AI_API_KEY,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: fallbackContents,
-            generationConfig: { temperature: 0.4 },
-          }),
-          signal: AbortSignal.timeout(45_000),
-        });
-        const fallbackUpstream = await fetchWithRetry(fallbackRequest);
-        if (fallbackUpstream.ok) {
+      if (RETRYABLE_AI_STATUSES.has(upstream.status)) {
+        const fallbackModel = AI_FALLBACK_MODEL;
+        if (fallbackModel && fallbackModel !== AI_MODEL) {
+          console.warn(`Primary Gemini model ${AI_MODEL} returned ${upstream.status}; trying fallback model ${fallbackModel}.`);
+          const fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(fallbackModel) + ':generateContent';
+          const fallbackRequest = () => fetch(fallbackUrl, {
+            method: 'POST',
+            headers: {
+              'x-goog-api-key': AI_API_KEY,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: geminiContents,
+              generationConfig: { temperature: 0.4 },
+            }),
+            signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
+          });
+          const fallbackUpstream = await fetchWithRetry(fallbackRequest, 1);
           upstream = fallbackUpstream;
-          responseModel = fallbackModel;
+          if (fallbackUpstream.ok) {
+            responseModel = fallbackModel;
+            console.log(`Gemini fallback succeeded using ${fallbackModel}.`);
+          } else {
+            console.error(`Gemini fallback model ${fallbackModel} also failed with status ${fallbackUpstream.status}.`);
+          }
         }
       }
     } else if (AI_PROVIDER === 'openai') {
@@ -190,7 +198,7 @@ const server = http.createServer(async (req, res) => {
           'content-type': 'application/json',
         },
         body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
       });
     } else {
       return send(res, 503, { error: 'Unsupported AI_PROVIDER. Use gemini or openai.' }, origin);
@@ -244,8 +252,13 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { reply: reply.trim(), model: responseModel }, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected server error.';
-    const status = message.includes('too large') ? 413 : message.includes('JSON') ? 400 : 500;
-    return send(res, status, { error: status === 500 ? 'The server could not complete the request.' : message }, origin);
+    const isTimeout = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    if (isTimeout) console.error('AI request timed out:', message);
+    else console.error('Request failed:', message);
+    const status = message.includes('too large') ? 413 : message.includes('JSON') ? 400 : isTimeout ? 504 : 500;
+    return send(res, status, {
+      error: isTimeout ? 'The AI provider took too long to respond. Please try again.' : status === 500 ? 'The server could not complete the request.' : message,
+    }, origin);
   }
 });
 
