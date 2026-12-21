@@ -185,7 +185,44 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL) }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL), cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
+  }
+  if (req.method === 'POST' && ['/api/account/signup', '/api/account/login'].includes(url.pathname)) {
+    try {
+      const body = await readJson(req);
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return send(res, 400, { error: 'Enter a valid email address.' }, origin);
+      if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'Password must be 8–128 characters.' }, origin);
+      const signup = url.pathname.endsWith('/signup');
+      const data = await supabaseAccountRequest(signup ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { email, password });
+      if (!data.access_token) return send(res, 202, { needsEmailConfirmation: true, message: 'Check your email to confirm your account, then sign in.' }, origin);
+      return send(res, 200, { accessToken: data.access_token, refreshToken: data.refresh_token || null, expiresAt: data.expires_at || null, user: data.user ? { id: data.user.id, email: data.user.email } : null }, origin);
+    } catch (error) {
+      const status = Number.isInteger(error.status) ? error.status : 503;
+      return send(res, status, { error: error instanceof Error ? error.message.slice(0, 240) : 'Account request failed.' }, origin);
+    }
+  }
+  if (url.pathname === '/api/workspace') {
+    const userHeader = req.headers['x-gojo-user-token'];
+    const accessToken = typeof userHeader === 'string' ? userHeader : '';
+    if (!accessToken) return send(res, 401, { error: 'Sign in to your SATORO GOJO account first.' }, origin);
+    try {
+      const user = await supabaseAuthUser(accessToken);
+      if (!user) return send(res, 401, { error: 'Your cloud account session is invalid or expired. Sign in again.' }, origin);
+      if (req.method === 'GET') {
+        const record = await readWorkspace(user.id);
+        return send(res, 200, { data: record?.data || null, updatedAt: record?.updated_at || null }, origin);
+      }
+      const body = await readJson(req);
+      if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data) || Buffer.byteLength(JSON.stringify(body.data)) > 1_000_000) {
+        return send(res, 400, { error: 'Workspace data must be a JSON object no larger than 1 MB.' }, origin);
+      }
+      const record = await writeWorkspace(user.id, body.data);
+      return send(res, 200, { saved: true, updatedAt: record.updated_at }, origin);
+    } catch (error) {
+      return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud workspace request failed.' }, origin);
+    }
   }
   if (!AI_API_KEY || !AI_MODEL) {
     return send(res, 503, { error: 'AI provider is not configured yet. Set AI_API_KEY and AI_MODEL on the server.' }, origin);
