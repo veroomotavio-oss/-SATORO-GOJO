@@ -250,10 +250,12 @@ const server = http.createServer(async (req, res) => {
       try {
         const plan = extractJsonObject(reply);
         if (discovering) {
-          if (!plan || !Array.isArray(plan.opportunities) || plan.opportunities.length < 3 || plan.opportunities.length > 5) throw new Error('Invalid opportunity shortlist.');
-          const opportunities = plan.opportunities.filter(x => x && ['title','audience','problem','idea','startupCost','firstTest','risk'].every(k => typeof x[k] === 'string' && x[k].trim())).slice(0, 5).map(x => ({ title:x.title.slice(0,120), audience:x.audience.slice(0,240), problem:x.problem.slice(0,500), idea:x.idea.slice(0,700), startupCost:x.startupCost.slice(0,180), firstTest:x.firstTest.slice(0,400), risk:x.risk.slice(0,300) }));
-          if (opportunities.length < 3) throw new Error('Opportunity shortlist contained fewer than three valid ideas.');
-          return send(res, 200, { opportunities, model: responseModel }, origin);
+          if (!plan || !Array.isArray(plan.opportunities) || plan.opportunities.length !== 3 || !Number.isInteger(plan.recommendedIndex) || plan.recommendedIndex < 0 || plan.recommendedIndex > 2 || typeof plan.recommendationReason !== 'string' || !Array.isArray(plan.keyUnknowns)) throw new Error('Invalid executive opportunity shortlist.');
+          const required = ['title','audience','problem','idea','startupCost','firstTest','risk','revenueModel','pricingAssumption','monthlyCostAssumption','timeToFirstSale','difficulty','confidence'];
+          const opportunities = plan.opportunities.filter(x => x && required.every(k => typeof x[k] === 'string' && x[k].trim())).map(x => ({ title:x.title.slice(0,120), audience:x.audience.slice(0,240), problem:x.problem.slice(0,500), idea:x.idea.slice(0,700), startupCost:x.startupCost.slice(0,240), firstTest:x.firstTest.slice(0,400), risk:x.risk.slice(0,300), revenueModel:x.revenueModel.slice(0,300), pricingAssumption:x.pricingAssumption.slice(0,300), monthlyCostAssumption:x.monthlyCostAssumption.slice(0,300), timeToFirstSale:x.timeToFirstSale.slice(0,240), difficulty:['Low','Medium','High'].includes(x.difficulty)?x.difficulty:'Medium', confidence:['Low','Medium','High'].includes(x.confidence)?x.confidence:'Low' }));
+          if (opportunities.length !== 3) throw new Error('Executive shortlist must contain exactly three complete options.');
+          const keyUnknowns = plan.keyUnknowns.filter(x => typeof x === 'string' && x.trim()).slice(0, 5).map(x => x.slice(0,300));
+          return send(res, 200, { opportunities, recommendedIndex:plan.recommendedIndex, recommendationReason:plan.recommendationReason.slice(0,800), keyUnknowns, model: responseModel }, origin);
         }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
