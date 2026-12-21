@@ -145,7 +145,7 @@ test('discovery endpoint returns a validated zero-capital-first shortlist', asyn
   assert.ok(data.recommendationReason);
   assert.ok(data.keyUnknowns.length >= 2);
   assert.ok(data.opportunities[0].revenueModel);
-  assert.match(lastSystemPrompt, /owner's supplied business direction and target market/i);
+  assert.match(lastSystemPrompt, /owner-provided business direction and target market/i);
   assert.match(lastUserPrompt, /food business opportunities for Kenya/i);
 });
 
