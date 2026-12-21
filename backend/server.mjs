@@ -42,6 +42,21 @@ function rateAllowed(ip) {
 const RETRYABLE_AI_STATUSES = new Set([429, 500, 502, 503, 504]);
 const AI_REQUEST_TIMEOUT_MS = 18_000;
 
+function extractJsonObject(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) throw new Error('Empty structured response.');
+  const text = raw.trim().replace(/^\\uFEFF/, '');
+  const unfenced = text.replace(/^\x60\x60\x60(?:json)?\\s*/i, '').replace(/\\s*\x60\x60\x60$/, '').trim();
+  try { return JSON.parse(unfenced); } catch {}
+  const first = unfenced.indexOf('{');
+  const last = unfenced.lastIndexOf('}');
+  if (first < 0 || last <= first) throw new Error('No JSON object found in AI response.');
+  return JSON.parse(unfenced.slice(first, last + 1));
+}
+
+function isTimeoutError(error) {
+  return Boolean(error && (error.name === 'TimeoutError' || error.name === 'AbortError'));
+}
+
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -157,7 +172,7 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: geminiContents,
-            generationConfig: { temperature: 0.4 },
+            generationConfig: planning || executing ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
           }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
@@ -230,29 +245,31 @@ const server = http.createServer(async (req, res) => {
     }
     if (planning || executing) {
       try {
-        const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-        const plan = JSON.parse(cleaned);
+        const plan = extractJsonObject(reply);
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
           if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.agentResults) || plan.agentResults.length < 1 || plan.agentResults.length > 5) throw new Error('Invalid execution result.');
           plan.agentResults = plan.agentResults.filter(x => x && allowedAgents.has(x.agent) && typeof x.title === 'string' && typeof x.deliverable === 'string').slice(0, 5).map(x => ({ agent: x.agent, title: x.title.slice(0, 140), deliverable: x.deliverable.slice(0, 7000), nextTasks: Array.isArray(x.nextTasks) ? x.nextTasks.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [], needsExternalVerification: Array.isArray(x.needsExternalVerification) ? x.needsExternalVerification.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [] }));
+          if (plan.agentResults.length < 1) throw new Error('Execution result contained no valid specialist deliverables.');
           plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 8) : [];
           return send(res, 200, { run: plan, model: responseModel }, origin);
         }
         const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
         if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
         plan.workstreams = plan.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
+        if (plan.workstreams.length < 1) throw new Error('Plan contained no valid specialist workstreams.');
         plan.risks = Array.isArray(plan.risks) ? plan.risks.filter(x => typeof x === 'string').slice(0, 6) : [];
         plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 6) : [];
         return send(res, 200, { plan, model: responseModel }, origin);
-      } catch {
-        return send(res, 502, { error: 'The AI agent returned an invalid structured result. Please try again.' }, origin);
+      } catch (structuredError) {
+        console.error('Invalid AI structured result:', structuredError instanceof Error ? structuredError.message : 'Unknown structured-output error');
+        return send(res, 502, { error: 'The AI agent returned an invalid structured result.', detail: structuredError instanceof Error ? structuredError.message.slice(0, 240) : 'Unable to parse or validate the AI response.', retryable: true }, origin);
       }
     }
     return send(res, 200, { reply: reply.trim(), model: responseModel }, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected server error.';
-    const isTimeout = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    const isTimeout = isTimeoutError(error);
     if (isTimeout) console.error('AI request timed out:', message);
     else console.error('Request failed:', message);
     const status = message.includes('too large') ? 413 : message.includes('JSON') ? 400 : isTimeout ? 504 : 500;
