@@ -37,7 +37,8 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
 }
 
 
-export type GojoOpportunityIdea = {title:string;audience:string;problem:string;idea:string;startupCost:string;firstTest:string;risk:string};
+export type GojoOpportunityIdea = {title:string;audience:string;problem:string;idea:string;startupCost:string;firstTest:string;risk:string;revenueModel:string;pricingAssumption:string;monthlyCostAssumption:string;timeToFirstSale:string;difficulty:'Low'|'Medium'|'High';confidence:'Low'|'Medium'|'High'};
+export type GojoOpportunityShortlist = {opportunities:GojoOpportunityIdea[];recommendedIndex:number;recommendationReason:string;keyUnknowns:string[]};
 export async function discoverGojoOpportunities(goal:string):Promise<GojoOpportunityIdea[]>{
  const {url,token}=await getBackendSettings();
  if(!url)throw new Error('Add and save your backend URL in AI Connection first.');
@@ -45,8 +46,8 @@ export async function discoverGojoOpportunities(goal:string):Promise<GojoOpportu
  const response=await fetch(url+'/api/discover',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({goal})});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(getBackendError(data,'GOJO could not discover opportunities.'));
- if(!Array.isArray(data.opportunities)||data.opportunities.length<3)throw new Error('The discovery service returned an invalid shortlist.');
- return data.opportunities as GojoOpportunityIdea[];
+ if(!Array.isArray(data.opportunities)||data.opportunities.length!==3||!Number.isInteger(data.recommendedIndex)||data.recommendedIndex<0||data.recommendedIndex>=3||typeof data.recommendationReason!=='string'||!Array.isArray(data.keyUnknowns))throw new Error('The discovery service returned an invalid shortlist.');
+ return data as GojoOpportunityShortlist;
 }
 
 export type GojoWorkstream = { agent: string; title: string; objective: string; tasks: string[] };
