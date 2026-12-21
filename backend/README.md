@@ -1,6 +1,6 @@
 # SATORO GOJO backend
 
-A small Node.js 20+ HTTP server for the SATORO GOJO app. It uses Node's built-in modules and has no third-party runtime dependencies.
+A Node.js 20+ HTTP server for the SATORO GOJO app. It uses Node's built-in modules and has no third-party runtime dependencies.
 
 ## Run locally
 
@@ -22,21 +22,50 @@ Set these on the server/hosting provider, never inside the Android app:
 | --- | --- |
 | `PORT` | Hosting port; defaults to 3000 |
 | `HOST` | Bind address; defaults to 0.0.0.0 |
-| `GOJO_ACCESS_TOKEN` | Required bearer token for all AI endpoints |
+| `GOJO_ACCESS_TOKEN` | Required bearer token for app-to-backend requests |
 | `AI_PROVIDER` | `openai` or `gemini`; defaults to `openai` |
 | `AI_API_KEY` | API key for the selected primary provider |
-| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 (used by the OpenAI adapter) |
-| `AI_MODEL` | Model identifier required for chat |
-| `AI_FALLBACK_MODEL` | Optional Gemini fallback model when the primary OpenAI-compatible provider returns a retryable failure; defaults to `gemini-3.5-flash-lite` |
-| `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |\n| `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |\n| `SUPABASE_ANON_KEY` | Supabase publishable/anon key used for email-password authentication and user-token validation |\n| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend to store user-scoped workspace records; never put it in the app or GitHub |
+| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |
+| `AI_MODEL` | Model identifier required for AI requests |
+| `AI_FALLBACK_MODEL` | Optional Gemini fallback model |
+| `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
+| `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |
+| `SUPABASE_ANON_KEY` | Supabase publishable/anon key used for email-password authentication and user-token validation |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend to store user-scoped workspace records; never put it in the app or GitHub |
 
-Generate a strong random access token for `GOJO_ACCESS_TOKEN`. Do not commit real secrets to GitHub or put them in the app.
+Never commit real secrets to GitHub or put provider keys or the Supabase service-role key in the Android app.
+
+## Cloud accounts and workspace sync
+
+1. Create a Supabase project.
+2. Open the Supabase SQL Editor and run `backend/supabase/schema.sql`.
+3. In the backend host's private environment settings, set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Enable email/password authentication in Supabase Auth and configure email confirmation.
+5. In the app, configure and test the backend under AI Connection, then open Account & Sync to create an account or sign in.
+
+The app stores its Supabase access and refresh tokens in device storage, refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
+
+Projects, tasks, opportunities, notes, customer records, cashbook entries and approval records sync as one JSON workspace document. AI chat history and specialist run history remain device-local in this first cloud-sync phase. Signing out stops cloud sync but leaves the existing local workspace on the device.
+
+If the server is not configured with all three Supabase variables, account and cloud-workspace endpoints return a clear setup error. The cloud setup cannot become live until the Supabase project and server secrets are configured.
 
 ## Endpoints
 
 ### GET /health
 
-Returns service status and whether authentication and AI provider configuration are present. It does not reveal secret values.
+Returns service status and whether authentication, AI and cloud database configuration are present. It does not reveal secret values.
+
+### POST /api/account/signup and /api/account/login
+
+Create an email/password account or sign in through Supabase Auth. The app sends requests through the authenticated GOJO backend; Supabase credentials remain server-side.
+
+### POST /api/account/refresh
+
+Refreshes an expired Supabase account session using the refresh token.
+
+### GET /api/workspace and POST /api/workspace
+
+Require the backend bearer token and a valid Supabase user access token in the `x-gojo-user-token` header. Reads and writes are scoped to the verified Supabase user ID. Workspace payloads are limited to 1 MB.
 
 ### POST /api/chat
 
@@ -62,11 +91,11 @@ Response:
 
 ### POST /api/plan
 
-Requires the same bearer token. Accepts `{ "goal": "..." }` and returns a structured CEO plan with specialist workstreams, risks and approval requirements.
+Accepts `{ "goal": "..." }` and returns a structured CEO plan with specialist workstreams, risks and approval requirements.
 
 ### POST /api/execute
 
-Requires the same bearer token. Accepts `{ "goal": "...", "workstreams": [...] }` and asks the specialist roles to produce internal drafts and analyses. Results are generated deliverables, not verified live research or external actions. This endpoint does not browse the web, send messages, publish content, spend money, or change accounts. Generated run history is saved locally by the app on that device; it is not synced to the backend or other devices.
+Accepts `{ "goal": "...", "workstreams": [...] }` and asks specialist roles to produce internal drafts and analyses. Results are generated deliverables, not verified live research or external actions. This endpoint does not browse, send messages, publish content, spend money or change external accounts.
 
 All external actions still require official integrations, user-granted permissions, audit logs and explicit owner approval.
 
