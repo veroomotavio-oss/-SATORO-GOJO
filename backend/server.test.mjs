@@ -45,6 +45,7 @@ before(async () => {
     } else {
       content = 'GOJO chat test reply.';
     }
+    await new Promise(resolve => setTimeout(resolve, 250));
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ choices: [{ message: { content } }] }));
   });
@@ -113,6 +114,17 @@ test('chat endpoint returns the AI provider response', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.reply, 'GOJO chat test reply.');
   assert.equal(data.model, 'test-model');
+});
+
+test('AI gateway caps concurrent provider requests', async () => {
+  const requests = Array.from({ length: 6 }, (_, index) => fetch(baseUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ message: 'Concurrency check ' + index }),
+  }));
+  const responses = await Promise.all(requests);
+  assert.equal(responses.filter(response => response.status === 200).length, 4);
+  assert.equal(responses.filter(response => response.status === 429).length, 2);
 });
 
 test('planner returns specialist workstreams', async () => {
