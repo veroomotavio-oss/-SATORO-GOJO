@@ -175,7 +175,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/workspace'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/workspace'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -201,6 +201,19 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       const status = Number.isInteger(error.status) ? error.status : 503;
       return send(res, status, { error: error instanceof Error ? error.message.slice(0, 240) : 'Account request failed.' }, origin);
+    }
+  }
+  if (req.method === 'POST' && url.pathname === '/api/account/refresh') {
+    try {
+      const body = await readJson(req);
+      const refreshToken = typeof body.refreshToken === 'string' ? body.refreshToken : '';
+      if (!refreshToken || refreshToken.length > 4096) return send(res, 400, { error: 'A valid refresh token is required.' }, origin);
+      const data = await supabaseAccountRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken });
+      if (!data.access_token) return send(res, 401, { error: 'Cloud account session could not be refreshed. Sign in again.' }, origin);
+      return send(res, 200, { accessToken: data.access_token, refreshToken: data.refresh_token || refreshToken, expiresAt: data.expires_at || null }, origin);
+    } catch (error) {
+      const status = Number.isInteger(error.status) ? error.status : 503;
+      return send(res, status, { error: error instanceof Error ? error.message.slice(0, 240) : 'Account refresh failed.' }, origin);
     }
   }
   if (url.pathname === '/api/workspace') {
