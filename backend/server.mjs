@@ -139,7 +139,7 @@ const server = http.createServer(async (req, res) => {
           plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 8) : [];
           return send(res, 200, { run: plan, model: AI_MODEL }, origin);
         }
- = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
+        const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
         if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
         plan.workstreams = plan.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
         plan.risks = Array.isArray(plan.risks) ? plan.risks.filter(x => typeof x === 'string').slice(0, 6) : [];
