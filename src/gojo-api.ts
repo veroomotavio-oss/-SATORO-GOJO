@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { notifyCloudAccountChanged } from './cloud-account';
 
 export const BACKEND_URL_KEY = 'satoro-gojo-ai-backend-url';
 export const BACKEND_TOKEN_KEY = 'satoro-gojo-backend-access-token';
 export const ACCOUNT_ACCESS_TOKEN_KEY = 'satoro-gojo-cloud-account-token';
+export const ACCOUNT_REFRESH_TOKEN_KEY = 'satoro-gojo-cloud-refresh-token';
 export const ACCOUNT_EMAIL_KEY = 'satoro-gojo-cloud-account-email';
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -136,25 +138,49 @@ async function accountRequest(path: string, email: string, password: string) {
 }
 
 export async function fetchCloudWorkspace(accessToken: string) {
-  const { url, token } = await getBackendSettings();
-  if (!url || !token) throw new Error('Backend connection is not configured.');
-  const response = await fetch(url + '/api/workspace', {
-    headers: { authorization: 'Bearer ' + token, 'x-gojo-user-token': accessToken },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(getBackendError(data, 'Could not load cloud workspace.'));
-  return data as { data: Record<string, unknown> | null; updatedAt: string | null };
+  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'GET') as { data: Record<string, unknown> | null; updatedAt: string | null };
 }
 
 export async function saveCloudWorkspace(accessToken: string, workspace: Record<string, unknown>) {
+  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'POST', workspace) as { saved: boolean; updatedAt: string };
+}
+
+async function refreshCloudAccessToken(): Promise<string | null> {
+  const refreshToken = await AsyncStorage.getItem(ACCOUNT_REFRESH_TOKEN_KEY);
+  if (!refreshToken) return null;
   const { url, token } = await getBackendSettings();
-  if (!url || !token) throw new Error('Backend connection is not configured.');
-  const response = await fetch(url + '/api/workspace', {
+  if (!url || !token) return null;
+  const response = await fetch(url + '/api/account/refresh', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, 'x-gojo-user-token': accessToken },
-    body: JSON.stringify({ data: workspace }),
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+    body: JSON.stringify({ refreshToken }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(getBackendError(data, 'Could not save cloud workspace.'));
-  return data as { saved: boolean; updatedAt: string };
+  if (!response.ok || typeof data.accessToken !== 'string') return null;
+  await AsyncStorage.setItem(ACCOUNT_ACCESS_TOKEN_KEY, data.accessToken);
+  if (typeof data.refreshToken === 'string') await AsyncStorage.setItem(ACCOUNT_REFRESH_TOKEN_KEY, data.refreshToken);
+  notifyCloudAccountChanged();
+  return data.accessToken;
+}
+
+async function cloudWorkspaceRequest(path: string, accessToken: string, method: 'GET' | 'POST', workspace?: Record<string, unknown>) {
+  const { url, token } = await getBackendSettings();
+  if (!url || !token) throw new Error('Backend connection is not configured.');
+  const send = (userToken: string) => fetch(url + path, {
+    method,
+    headers: {
+      ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
+      authorization: 'Bearer ' + token,
+      'x-gojo-user-token': userToken,
+    },
+    ...(method === 'POST' ? { body: JSON.stringify({ data: workspace }) } : {}),
+  });
+  let response = await send(accessToken);
+  if (response.status === 401) {
+    const renewed = await refreshCloudAccessToken();
+    if (renewed) response = await send(renewed);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(getBackendError(data, method === 'GET' ? 'Could not load cloud workspace.' : 'Could not save cloud workspace.'));
+  return data;
 }
