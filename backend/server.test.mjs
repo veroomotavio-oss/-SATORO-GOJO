@@ -110,8 +110,9 @@ test('chat endpoint returns the AI provider response', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.reply, 'GOJO chat test reply.');
   assert.equal(data.model, 'test-model');
-  assert.match(lastSystemPrompt, /owner may be under 18/i);
+  assert.match(lastSystemPrompt, /proportionate to the user.s legal eligibility/i);
   assert.match(lastSystemPrompt, /Never help bypass age limits/i);
+  assert.match(lastSystemPrompt, /without appropriate parent or guardian involvement/i);
 });
 
 test('planner returns specialist workstreams', async () => {
