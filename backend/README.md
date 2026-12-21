@@ -22,7 +22,7 @@ Set these on the server/hosting provider, never inside the Android app:
 | --- | --- |
 | `PORT` | Hosting port; defaults to 3000 |
 | `HOST` | Bind address; defaults to 0.0.0.0 |
-| `GOJO_ACCESS_TOKEN` | Required bearer token for the chat endpoint |
+| `GOJO_ACCESS_TOKEN` | Required bearer token for all AI endpoints |
 | `AI_API_KEY` | AI provider secret |
 | `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |
 | `AI_MODEL` | Model identifier required for chat |
@@ -58,7 +58,15 @@ Response:
 { "reply": "…", "model": "configured-model" }
 ```
 
-The endpoint currently provides a secure server-side AI chat bridge. It does not yet execute external tools, create accounts, publish content, or run autonomous agents. Those capabilities need separate integrations, authorization, audit logs and owner approval.
+### POST /api/plan
+
+Requires the same bearer token. Accepts `{ "goal": "..." }` and returns a structured CEO plan with specialist workstreams, risks and approval requirements.
+
+### POST /api/execute
+
+Requires the same bearer token. Accepts `{ "goal": "...", "workstreams": [...] }` and asks the specialist roles to produce internal drafts and analyses. Results are generated deliverables, not verified live research or external actions. This endpoint does not browse the web, send messages, publish content, spend money, or change accounts. Generated run history is saved locally by the app on that device; it is not synced to the backend or other devices.
+
+All external actions still require official integrations, user-granted permissions, audit logs and explicit owner approval.
 
 ## Deployment
 
