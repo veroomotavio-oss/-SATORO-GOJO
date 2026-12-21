@@ -20,6 +20,9 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
 const WINDOW_MS = 60_000;
+const MAX_TRACKED_CLIENTS = 5_000;
+const MAX_CONCURRENT_AI_REQUESTS = 4;
+let activeAiRequests = 0;
 const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
 
@@ -40,6 +43,12 @@ function rateAllowed(ip) {
   const now = Date.now();
   const current = requestCounts.get(ip);
   if (!current || now - current.startedAt > WINDOW_MS) {
+    if (requestCounts.size >= MAX_TRACKED_CLIENTS) {
+      for (const [key, entry] of requestCounts) {
+        if (now - entry.startedAt > WINDOW_MS) requestCounts.delete(key);
+      }
+      if (requestCounts.size >= MAX_TRACKED_CLIENTS) return false;
+    }
     requestCounts.set(ip, { startedAt: now, count: 1 });
     return true;
   }
@@ -287,6 +296,10 @@ const server = http.createServer(async (req, res) => {
   if (!PRIMARY_AI_API_KEY || !AI_MODEL) {
     return send(res, 503, { error: 'AI provider is not configured yet. Set AI_PROVIDER, its matching provider API key and AI_MODEL on the server.' }, origin);
   }
+  if (activeAiRequests >= MAX_CONCURRENT_AI_REQUESTS) {
+    return send(res, 429, { error: 'GOJO is handling several AI requests right now. Please retry shortly.' }, origin);
+  }
+  activeAiRequests += 1;
 
   try {
     const body = await readJson(req);
@@ -438,6 +451,8 @@ const server = http.createServer(async (req, res) => {
     return send(res, status, {
       error: isTimeout ? 'The AI provider took too long to respond. Please try again.' : status === 500 ? 'The server could not complete the request.' : message,
     }, origin);
+  } finally {
+    activeAiRequests = Math.max(0, activeAiRequests - 1);
   }
 });
 
