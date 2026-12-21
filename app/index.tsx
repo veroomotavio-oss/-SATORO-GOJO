@@ -11,6 +11,8 @@ function Module({ icon, title, detail, href }: { icon: string; title: string; de
   return <Link href={href} asChild><Pressable style={({pressed}) => [s.module, pressed && {opacity:.72}]}><View style={s.iconBox}><Text style={s.icon}>{icon}</Text></View><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDetail}>{detail}</Text><Text style={s.open}>OPEN MODULE  ↗</Text></Pressable></Link>;
 }
 export default function HomeScreen() {
+  const { ready, projects, opportunities, tasks } = useWorkspace();
+  const openTasks = tasks.filter((task) => !task.done).length;
   return <View style={s.screen}><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
     <View style={s.header}><View style={s.logo}><Text style={s.logoText}>S</Text></View><View style={{flex:1}}><Text style={s.brand}>SATORO <Text style={{color:C.light}}>GOJO</Text></Text><Text style={s.tagline}>AUTONOMOUS BUSINESS INTELLIGENCE</Text></View><View style={s.status}><View style={s.dot}/><Text style={s.statusText}>{ready ? "READY" : "LOADING"}</Text></View></View>
     <View style={s.hero}><Text style={s.kicker}>YOUR BUSINESS COMMAND CENTER</Text><Text style={s.heroTitle}>Think bigger.{"\n"}<Text style={{color:C.light}}>Build smarter.</Text></Text><Text style={s.heroCopy}>Turn ideas into plans, projects and real progress — all from one intelligent workspace.</Text><Link href="/build" asChild><Pressable style={({pressed})=>[s.cta,pressed&&{opacity:.8}]}><Text style={s.ctaText}>＋  CREATE A PROJECT</Text></Pressable></Link><Text style={s.footnote}>WORKSPACE FOUNDATION · PHASE 01</Text><View pointerEvents="none" style={s.glow}/></View>
