@@ -16,6 +16,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Workforce tasks remain open until the owner reviews the generated work and marks them complete.
 - Project lifecycle controls (Planning, Active, Complete) and task progress display.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
+- Sales-order lifecycle guards prevent invalid status jumps, prevent cancelling completed orders and restore reserved stock only for eligible pre-completion cancellations; reopening a cancelled order rechecks stock.
 - Local JSON backup/restore with record validation.
 - Owner autonomy preferences are stored locally; the UI clearly states that background scheduling is not active.
 - Backend syntax/tests and TypeScript/web-export validation are run through GitHub Actions.
