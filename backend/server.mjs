@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (req.method !== 'POST' || !['/api/chat', '/api/plan'].includes(url.pathname)) {
+  if (req.method !== 'POST' || !['/api/chat', '/api/plan', '/api/execute'].includes(url.pathname)) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -94,18 +94,21 @@ const server = http.createServer(async (req, res) => {
   try {
     const body = await readJson(req);
     const planning = url.pathname === '/api/plan';
-    const message = typeof (planning ? body.goal : body.message) === 'string' ? (planning ? body.goal : body.message).trim() : '';
+    const executing = url.pathname === '/api/execute';
+    const message = typeof (planning || executing ? body.goal : body.message) === 'string' ? (planning || executing ? body.goal : body.message).trim() : '';
     if (!message || message.length > 8000) {
       return send(res, 400, { error: (planning ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
-    const history = !planning && Array.isArray(body.history) ? body.history.slice(-12) : [];
-    const systemPrompt = planning
+    const history = !planning && !executing && Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const systemPrompt = executing
+      ? 'You are the SATORO GOJO AI workforce execution engine. The user has approved generating internal work products for a business goal. Produce concrete useful drafts and analyses for each supplied specialist workstream. Do not browse or claim to have verified live facts; clearly label assumptions and research questions that need real-world validation. Do not publish, send messages, contact people, access accounts, spend money, or change external systems. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","agentResults":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","deliverable":"substantial useful draft or analysis in plain text","nextTasks":["string"],"needsExternalVerification":["string"]}],"approvalRequired":["external action requiring owner approval"]}. Return one result per supplied workstream, concise but actionable. Never suggest deception, spam, or bypassing platform rules.'
+      : planning
       ? 'You are the CEO planning agent for SATORO GOJO. Turn the owner goal into a realistic, low-cost plan. You coordinate exactly these specialist roles: Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent. Do not claim work has been executed. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","firstStep":"string","workstreams":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","objective":"string","tasks":["string"]}],"risks":["string"],"approvalRequired":["string"]}. Include 3-5 relevant workstreams, 2-4 actionable tasks per workstream, concise text, realistic free-first actions. Never suggest deception, spam, or bypassing platform rules. Any publishing, sending, account changes or spending must be listed under approvalRequired.'
       : 'You are GOJO, the planning assistant inside SATORO GOJO. Help the owner research, plan and manage legitimate business projects. Be clear about uncertainty. Do not claim to have performed external actions. Prepare plans and drafts; ask for explicit approval before sending messages, spending money, publishing content, or changing external accounts.';
     const messages = [
       { role: 'system', content: systemPrompt },
       ...history.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string').map(item => ({ role: item.role, content: item.content.slice(0, 4000) })),
-      { role: 'user', content: message },
+      { role: 'user', content: executing ? JSON.stringify({ goal: message, workstreams: Array.isArray(body.workstreams) ? body.workstreams.slice(0, 5) : [] }) : message },
     ];
 
     const upstream = await fetch(AI_BASE_URL + '/chat/completions', {
@@ -125,11 +128,18 @@ const server = http.createServer(async (req, res) => {
     if (typeof reply !== 'string' || !reply.trim()) {
       return send(res, 502, { error: 'AI provider returned an empty response.' }, origin);
     }
-    if (planning) {
+    if (planning || executing) {
       try {
         const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
         const plan = JSON.parse(cleaned);
-        const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
+        if (executing) {
+          const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
+          if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.agentResults) || plan.agentResults.length < 1 || plan.agentResults.length > 5) throw new Error('Invalid execution result.');
+          plan.agentResults = plan.agentResults.filter(x => x && allowedAgents.has(x.agent) && typeof x.title === 'string' && typeof x.deliverable === 'string').slice(0, 5).map(x => ({ agent: x.agent, title: x.title.slice(0, 140), deliverable: x.deliverable.slice(0, 7000), nextTasks: Array.isArray(x.nextTasks) ? x.nextTasks.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [], needsExternalVerification: Array.isArray(x.needsExternalVerification) ? x.needsExternalVerification.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [] }));
+          plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 8) : [];
+          return send(res, 200, { run: plan, model: AI_MODEL }, origin);
+        }
+ = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
         if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
         plan.workstreams = plan.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
         plan.risks = Array.isArray(plan.risks) ? plan.risks.filter(x => typeof x === 'string').slice(0, 6) : [];
