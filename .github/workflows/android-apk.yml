@@ -9,6 +9,7 @@ permissions:
 jobs:
   android-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -18,8 +19,17 @@ jobs:
         with:
           node-version: 20
 
+      - name: Verify Expo build credentials
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Missing EXPO_TOKEN. Add it to GitHub Actions secrets before starting an APK build."
+            exit 1
+          fi
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Install EAS CLI
         run: npm install --global eas-cli
@@ -29,7 +39,27 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build Android APK
-        run: eas build --platform android --profile preview --non-interactive
+      - name: Build Android APK and wait for completion
+        run: eas build --platform android --profile preview --non-interactive --wait --json > eas-build-result.json
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Download completed APK
+        run: |
+          node -e "const fs=require('fs');const raw=JSON.parse(fs.readFileSync('eas-build-result.json','utf8'));const build=Array.isArray(raw)?raw[0]:raw;const url=build?.artifacts?.buildUrl;if(!url||!/^https:\/\//.test(url))throw new Error('EAS did not return a completed APK download URL.');fs.writeFileSync('apk-download-url.txt',url);"
+          curl --fail --location --retry 3 --retry-delay 5 "$(cat apk-download-url.txt)" --output SATORO-GOJO.apk
+          test -s SATORO-GOJO.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SATORO-GOJO-Android-APK
+          path: SATORO-GOJO.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish build summary
+        run: |
+          echo "## SATORO GOJO Android APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "The APK build completed and the APK was uploaded as a workflow artifact." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download it from the **SATORO-GOJO-Android-APK** artifact on this workflow run." >> "$GITHUB_STEP_SUMMARY"
