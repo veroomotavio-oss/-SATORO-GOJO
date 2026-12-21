@@ -9,6 +9,7 @@ let backend;
 let provider;
 let baseUrl;
 let lastSystemPrompt = '';
+let lastUserPrompt = '';
 
 async function freePort() {
   const server = net.createServer();
@@ -39,6 +40,7 @@ before(async () => {
     const payload = JSON.parse(raw || '{}');
     const system = payload.messages?.[0]?.content || '';
     lastSystemPrompt = system;
+    lastUserPrompt = payload.messages?.at(-1)?.content || '';
     let content;
     if (system.includes('opportunity discovery')) {
       content = JSON.stringify({ recommendedIndex: 1, recommendationReason: 'Low-cost sample-based validation.', keyUnknowns: ['Willingness to pay', 'Customer acquisition cost'], opportunities: [
@@ -132,7 +134,7 @@ test('discovery endpoint returns a validated zero-capital-first shortlist', asyn
   const response = await fetch(baseUrl + '/api/discover', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
-    body: JSON.stringify({ goal: 'Find zero-capital business opportunities' }),
+    body: JSON.stringify({ goal: 'Find three zero-capital food business opportunities for Kenya, focused on healthy lunch delivery.' }),
   });
   const data = await response.json();
   assert.equal(response.status, 200);
@@ -143,6 +145,8 @@ test('discovery endpoint returns a validated zero-capital-first shortlist', asyn
   assert.ok(data.recommendationReason);
   assert.ok(data.keyUnknowns.length >= 2);
   assert.ok(data.opportunities[0].revenueModel);
+  assert.match(lastSystemPrompt, /owner's supplied business direction and target market/i);
+  assert.match(lastUserPrompt, /food business opportunities for Kenya/i);
 });
 
 test('execution rejects invalid workstreams and returns specialist drafts', async () => {
