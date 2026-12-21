@@ -97,7 +97,7 @@ const server = http.createServer(async (req, res) => {
     const executing = url.pathname === '/api/execute';
     const message = typeof (planning || executing ? body.goal : body.message) === 'string' ? (planning || executing ? body.goal : body.message).trim() : '';
     if (!message || message.length > 8000) {
-      return send(res, 400, { error: (planning ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
+      return send(res, 400, { error: (planning || executing ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
     if (executing) {
       const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
@@ -154,7 +154,7 @@ const server = http.createServer(async (req, res) => {
         plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 6) : [];
         return send(res, 200, { plan, model: AI_MODEL }, origin);
       } catch {
-        return send(res, 502, { error: 'The planning agent returned an invalid plan. Please try again.' }, origin);
+        return send(res, 502, { error: 'The AI agent returned an invalid structured result. Please try again.' }, origin);
       }
     }
     return send(res, 200, { reply: reply.trim(), model: AI_MODEL }, origin);
