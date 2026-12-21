@@ -285,7 +285,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (!PRIMARY_AI_API_KEY || !AI_MODEL) {
-    return send(res, 503, { error: 'AI provider is not configured yet. Set AI_API_KEY and AI_MODEL on the server.' }, origin);
+    return send(res, 503, { error: 'AI provider is not configured yet. Set AI_PROVIDER, its matching provider API key and AI_MODEL on the server.' }, origin);
   }
 
   try {
