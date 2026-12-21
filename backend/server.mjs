@@ -169,13 +169,15 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       ok: true,
       service: 'satoro-gojo-backend',
-      aiConfigured: Boolean(AI_API_KEY && AI_MODEL),
+      aiConfigured: Boolean(AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)),
+      aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported',
+      aiModel: AI_MODEL || null,
       authenticationConfigured: Boolean(ACCESS_TOKEN),
       cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY),
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/workspace'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -185,7 +187,48 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL), cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
+  }
+  if (req.method === 'POST' && url.pathname === '/api/ai/test') {
+    if (!AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
+      return send(res, 503, { ok: false, error: 'Configure a supported AI provider, API key and model on the backend first.' }, origin);
+    }
+    try {
+      let upstream;
+      let reply = '';
+      if (AI_PROVIDER === 'openai') {
+        upstream = await fetchWithRetry(() => fetch(AI_BASE_URL + '/chat/completions', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + AI_API_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'user', content: 'Reply with exactly: GOJO AI connection verified.' }], max_tokens: 30, temperature: 0 }),
+          signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
+        }), 2);
+        const data = await upstream.json().catch(() => ({}));
+        reply = data?.choices?.[0]?.message?.content || '';
+        if (!upstream.ok) {
+          const message = data?.error?.message || 'OpenAI request failed.';
+          return send(res, 502, { ok: false, error: 'AI provider test failed.', providerStatus: upstream.status, providerError: { message: String(message).slice(0, 300) } }, origin);
+        }
+      } else {
+        upstream = await fetchWithRetry(() => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent', {
+          method: 'POST',
+          headers: { 'x-goog-api-key': AI_API_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: GOJO AI connection verified.' }] }], generationConfig: { maxOutputTokens: 30, temperature: 0 } }),
+          signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
+        }), 2);
+        const data = await upstream.json().catch(() => ({}));
+        reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+        if (!upstream.ok) {
+          const message = data?.error?.message || 'Gemini request failed.';
+          return send(res, 502, { ok: false, error: 'AI provider test failed.', providerStatus: upstream.status, providerError: { message: String(message).slice(0, 300) } }, origin);
+        }
+      }
+      if (!String(reply).trim()) return send(res, 502, { ok: false, error: 'Provider accepted the request but returned no text.' }, origin);
+      return send(res, 200, { ok: true, provider: AI_PROVIDER, model: AI_MODEL, message: 'Live AI provider test succeeded.' }, origin);
+    } catch (error) {
+      const timeout = isTimeoutError(error);
+      return send(res, timeout ? 504 : 502, { ok: false, error: timeout ? 'AI provider test timed out.' : 'AI provider test could not be completed.' }, origin);
+    }
   }
   if (req.method === 'POST' && ['/api/account/signup', '/api/account/login'].includes(url.pathname)) {
     try {
