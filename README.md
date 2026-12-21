@@ -5,10 +5,13 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 ## Current foundation
 
 - Capture business opportunities with a target audience, customer problem and proposed solution.
-- Approve an opportunity to create a project and starter validation tasks.
-- Create projects and assign prioritized tasks.
+- Compare a three-option opportunity shortlist with an AI recommendation, cost/pricing assumptions, risks and free first tests. These are hypotheses, not verified market research.
+- Approve an opportunity to create a project, specialist tasks and initial internal business drafts.
+- Create projects, assign prioritized tasks, update project lifecycle status and monitor task completion.
 - Track open and completed work.
 - Save and organize research, customer insights, decisions, finance and marketing notes.
+- Review operating indicators for leads, pending orders, low stock and manually recorded net finances.
+- Validate workspace backup records before restoring them.
 - Local persistence through AsyncStorage.
 - **GOJO AI Agent:** secured backend chat bridge, CEO goal planner, specialist workstream plans, risk/approval lists, and task queue handoff. The planner proposes work; it does not claim that specialist agents have executed it.
 
