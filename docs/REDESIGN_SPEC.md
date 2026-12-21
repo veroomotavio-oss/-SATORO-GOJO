@@ -63,3 +63,23 @@ Use official APIs/OAuth and least-privilege scopes. Do not store provider secret
 - CEO planning and execution generate AI plans/drafts; generated work is not automatically published or executed in external services.
 - No plugin registry or external business integrations were found in the inspected screens.
 - Existing app styling is purple/dark and navigation is currently separate routed screens rather than a swipe-first workspace.
+
+## Implementation notes — redesign branch
+The following interface and local workflows have now been added on `gojo-redesign`:
+- Seven horizontal swipe workspaces, with vertical scrolling inside each page and routed access to GOJO and Settings.
+- Executive dashboard metrics for locally recorded income/expenses, projects, tasks, customers, sales orders, inventory and pending approvals. These are not live bank or commerce metrics.
+- GOJO-assisted zero-capital-first opportunity shortlist generation and AI business launch plans that create local projects and specialist task queues.
+- Workforce action that sends up to 20 open tasks to the existing AI execution endpoint and stores generated internal deliverables locally.
+- Intelligence action that generates and saves an AI research brief.
+- Local product inventory and sales-order register, including stock reservation and restoration when an order is cancelled. No payment, shipping or customer notification is performed.
+- Settings and an integration directory describing intended providers and their permission requirements. No provider OAuth connections are active yet.
+- GitHub Actions validation workflow added for TypeScript, backend tests and web export. A workflow run has not yet been observed, so validation remains unconfirmed.
+
+## Remaining blockers before release
+- Run and fix TypeScript, backend and web-build checks; then test navigation and core flows on Android.
+- Implement authenticated persistent cloud storage and migration of existing local records.
+- Implement a durable job queue, real scheduled opportunity research, agent logs, retries, pause/resume and audit trail.
+- Build real provider OAuth connections and server-side integrations with least-privilege scopes and disconnect controls.
+- Implement real website/store generation and publishing through supported connected services.
+- Connect verified order, payment, inventory and financial data sources where the owner authorises them.
+- Add end-to-end tests and build a new Android APK only after validation.
