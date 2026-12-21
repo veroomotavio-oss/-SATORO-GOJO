@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -82,8 +83,8 @@ function authorized(req) {
   if (!ACCESS_TOKEN) return false;
   const header = req.headers.authorization || '';
   const supplied = header.startsWith('Bearer ') ? header.slice(7) : '';
-  return supplied.length === ACCESS_TOKEN.length &&
-    Buffer.from(supplied).equals(Buffer.from(ACCESS_TOKEN));
+  if (supplied.length !== ACCESS_TOKEN.length) return false;
+  return timingSafeEqual(Buffer.from(supplied), Buffer.from(ACCESS_TOKEN));
 }
 
 const server = http.createServer(async (req, res) => {
