@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "SATORO GOJO",
+    "slug": "satoro-gojo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "scheme": "satorogojo",
+    "android": { "package": "com.satorogojo.app" },
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-router"]
+  }
+}
