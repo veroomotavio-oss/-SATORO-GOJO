@@ -214,6 +214,7 @@ test('Gemini provider can be selected and verified independently of OpenAI', asy
       AI_API_KEY: '',
       OPENAI_API_KEY: '',
       GEMINI_API_KEY: 'test-gemini-key',
+      GEMINI_BASE_URL: 'http://127.0.0.1:' + providerPort + '/v1beta',
       AI_MODEL: 'test-gemini-model',
     },
     stdio: 'ignore',
