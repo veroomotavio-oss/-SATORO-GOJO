@@ -23,10 +23,10 @@ Set these on the server/hosting provider, never inside the Android app:
 | `PORT` | Hosting port; defaults to 3000 |
 | `HOST` | Bind address; defaults to 0.0.0.0 |
 | `GOJO_ACCESS_TOKEN` | Required bearer token for app-to-backend requests |
-| `AI_PROVIDER` | `openai` or `gemini`; defaults to `openai` |
-| `AI_API_KEY` | API key for the selected primary provider |
+| `AI_PROVIDER` | `openai` or `gemini`; defaults to `openai`. Selects the active provider. |
+| `AI_API_KEY` | Legacy single-key setting for the selected primary provider; prefer provider-specific keys below |\n| `OPENAI_API_KEY` | Private OpenAI API key. Used when `AI_PROVIDER=openai`. |\n| `GEMINI_API_KEY` | Private Google Gemini API key. Used when `AI_PROVIDER=gemini`. |
 | `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |
-| `AI_MODEL` | Model identifier required for AI requests |
+| `AI_MODEL` | Model identifier required for AI requests; use a model supported by the selected provider |
 | `AI_FALLBACK_MODEL` | Optional Gemini fallback model |
 | `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
 | `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |
@@ -43,7 +43,7 @@ Never commit real secrets to GitHub or put provider keys or the Supabase service
 4. Enable email/password authentication in Supabase Auth and configure email confirmation.
 5. In the app, configure and test the backend under AI Connection, then open Account & Sync to create an account or sign in.
 
-The app stores its Supabase access and refresh tokens in encrypted native secure storage on Android (with browser storage used only for web builds), refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
+OpenAI and Gemini are both supported by the backend. Set `AI_PROVIDER` to choose which one handles chat, planning and specialist execution. Put its API key in `OPENAI_API_KEY` or `GEMINI_API_KEY`; keys stay on the backend host. `AI_API_KEY` remains supported for compatibility with an older single-provider deployment. The app's AI Connection screen can run a live provider request, not just check whether variables are present.\n\nThe app stores its Supabase access and refresh tokens in encrypted native secure storage on Android (with browser storage used only for web builds), refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
 
 Projects, tasks, opportunities, notes, customer records, cashbook entries and approval records sync as one JSON workspace document. AI chat history and specialist run history remain device-local in this first cloud-sync phase. Signing out stops cloud sync but leaves the existing local workspace on the device.
 
@@ -59,7 +59,7 @@ Returns service status and whether authentication, AI and cloud database configu
 
 Create an email/password account or sign in through Supabase Auth. The app sends requests through the authenticated GOJO backend; Supabase credentials remain server-side.
 
-### POST /api/account/refresh
+### POST /api/ai/test\n\nSends a small live request to the configured OpenAI or Gemini model. Returns the provider and model on success; never returns the API key. Use the AI Connection screen's **TEST LIVE AI PROVIDER** action.\n\n### POST /api/account/refresh
 
 Refreshes an expired Supabase account session using the refresh token.
 
