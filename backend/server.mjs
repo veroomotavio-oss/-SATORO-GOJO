@@ -99,6 +99,14 @@ const server = http.createServer(async (req, res) => {
     if (!message || message.length > 8000) {
       return send(res, 400, { error: (planning ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
+    if (executing) {
+      const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
+      if (!Array.isArray(body.workstreams) || body.workstreams.length < 1 || body.workstreams.length > 5) {
+        return send(res, 400, { error: 'Execution requires 1–5 specialist workstreams.' }, origin);
+      }
+      body.workstreams = body.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
+      if (!body.workstreams.length) return send(res, 400, { error: 'No valid specialist workstreams were supplied.' }, origin);
+    }
     const history = !planning && !executing && Array.isArray(body.history) ? body.history.slice(-12) : [];
     const systemPrompt = executing
       ? 'You are the SATORO GOJO AI workforce execution engine. The user has approved generating internal work products for a business goal. Produce concrete useful drafts and analyses for each supplied specialist workstream. Do not browse or claim to have verified live facts; clearly label assumptions and research questions that need real-world validation. Do not publish, send messages, contact people, access accounts, spend money, or change external systems. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","agentResults":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","deliverable":"substantial useful draft or analysis in plain text","nextTasks":["string"],"needsExternalVerification":["string"]}],"approvalRequired":["external action requiring owner approval"]}. Return one result per supplied workstream, concise but actionable. Never suggest deception, spam, or bypassing platform rules.'
