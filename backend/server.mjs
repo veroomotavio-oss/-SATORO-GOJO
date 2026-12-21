@@ -127,7 +127,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (planning) {
       try {
-        const cleaned = reply.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');
+        const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
         const plan = JSON.parse(cleaned);
         const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
         if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
