@@ -10,7 +10,7 @@ function classify(title:string){const t=title.toLowerCase();if(/website|store|la
 export default function WorkforceScreen(){
  const {tasks,projects,toggleTask}=useWorkspace();
  const [working,setWorking]=useState(false),[error,setError]=useState(''),[latest,setLatest]=useState<GojoExecutionRun|null>(null);
- const open=tasks.filter(t=>!t.done),done=tasks.filter(t=>t.done);
+ const priorityRank={High:0,Medium:1,Low:2};const open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()),done=tasks.filter(t=>t.done);
  const runWork=async()=>{if(working||open.length===0)return;setWorking(true);setError('');setLatest(null);try{
   const grouped=new Map<string,string[]>();for(const t of open.slice(0,20)){const prefix=t.title.match(/^\[(Research Agent|Website Agent|Marketing Agent|Sales Agent|Finance Agent)\]\s*/);const agent=prefix?.[1]||classify(t.title);const list=grouped.get(agent)||[];if(list.length<4)list.push(t.title.replace(/^\[[^\]]+\]\s*/,''));grouped.set(agent,list);}
   const workstreams=AGENTS.filter(agent=>grouped.has(agent)).map(agent=>({agent,title:agent.replace(' Agent','')+' deliverables',objective:'Complete useful internal work products for the assigned business tasks. Provide concrete drafts, analyses or working materials, not a new task list.',tasks:grouped.get(agent)||[]}));
