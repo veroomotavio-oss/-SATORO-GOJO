@@ -10,6 +10,7 @@ export default function OperationsScreen(){
  const [approvalTitle,setApprovalTitle]=useState(''),[approvalDescription,setApprovalDescription]=useState('');
  const [productName,setProductName]=useState(''),[sku,setSku]=useState(''),[price,setPrice]=useState(''),[stock,setStock]=useState('');
  const [orderCustomer,setOrderCustomer]=useState(''),[orderQuantity,setOrderQuantity]=useState('1'),[selectedProduct,setSelectedProduct]=useState(''),[orderError,setOrderError]=useState('');
+ const [stockReason,setStockReason]=useState(''),[stockError,setStockError]=useState('');
  const totals=useMemo(()=>financeEntries.reduce((a,x)=>{a[x.kind]+=x.amount;return a;},{Income:0,Expense:0}),[financeEntries]);
  const lowStock=products.filter(p=>p.stock<=5);
  const pendingOrders=orders.filter(o=>o.status==='Pending').length;
