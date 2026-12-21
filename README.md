@@ -10,18 +10,18 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Track open and completed work.
 - Save and organize research, customer insights, decisions, finance and marketing notes.
 - Local persistence through AsyncStorage.
-- **GOJO AI Agent workspace (foundation mode):** task intake, project assignment and a visible work queue.
+- **GOJO AI Agent:** secured backend chat bridge, CEO goal planner, specialist workstream plans, risk/approval lists, and task queue handoff. The planner proposes work; it does not claim that specialist agents have executed it.
 
 ## Free-first AI-agent roadmap
 
-The current Agent screen is an honest foundation, not a connected AI agent yet. It does not claim to generate AI answers or execute external actions. We will keep development free until the product starts earning, then evaluate paid providers based on quality, reliability and total cost.
+The app now includes a provider-neutral server bridge and CEO planning endpoint. The backend must still be deployed and configured with a provider key/model before live AI requests work. We will keep the architecture free-first; AI provider usage may have a cost, and ChatGPT subscriptions do not include API usage.
 
 Planned stages:
-1. Secure server-side AI gateway with provider-neutral configuration; never place API secrets in the mobile app.
-2. AI conversation, task planning and structured outputs.
-3. Business CRM, offers, invoices and reporting.
-4. Official email/messaging/payment integrations, added one at a time.
-5. Approval-controlled automation, audit history and spending limits.
+1. **Foundation added:** server-side AI gateway, protected chat endpoint, CEO planning endpoint, app connection screen and specialist workstream planning.
+2. Deploy and configure the backend; verify live chat and planning end to end.
+3. Persistent agent runs, task assignment, activity history and approval inbox.
+4. Business CRM, offers, invoices and reporting.
+5. Official email/messaging/payment integrations, added one at a time.
 
 External actions must use official APIs, user-granted permissions and explicit approval for sensitive operations. Payment providers process payments; the app must not store raw card details.
 
@@ -48,9 +48,15 @@ npm run typecheck
 npm run build:web
 ```
 
+## Backend deployment
+
+The backend is in `backend/` and runs on Node.js 20+ with no third-party runtime dependencies. A Render blueprint is provided in `render.yaml`. Deploy the service, then set `GOJO_ACCESS_TOKEN`, `AI_API_KEY` and `AI_MODEL` in the hosting dashboard. `AI_BASE_URL` is optional and defaults to the OpenAI API base URL. Never commit real secrets. After deployment, paste the HTTPS service URL and the same backend access token into the app's AI Connection screen. Check `/health` to confirm the service is reachable and AI configuration is present.
+
+The `/api/chat` endpoint provides AI chat. The `/api/plan` endpoint returns a structured CEO plan with specialist workstreams. Neither endpoint executes external actions.
+
 ## Current boundaries
 
-Workspace data is stored locally on the device/browser and does not automatically sync. There is currently no live AI backend, user accounts, cloud sync, multi-user collaboration, external app integrations or payment processing. These are roadmap items, not completed features.
+Workspace data is stored locally on the device/browser and does not automatically sync. The backend is not deployed by a GitHub commit; hosting setup and provider credentials still require the owner. There are no independent background agents, user accounts, cloud sync, multi-user collaboration, external app integrations or payment processing yet. The shared bearer token is an MVP connection method, not production-grade per-user authentication.
 
 ## App identity
 
