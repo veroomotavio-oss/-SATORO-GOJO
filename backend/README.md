@@ -23,9 +23,11 @@ Set these on the server/hosting provider, never inside the Android app:
 | `PORT` | Hosting port; defaults to 3000 |
 | `HOST` | Bind address; defaults to 0.0.0.0 |
 | `GOJO_ACCESS_TOKEN` | Required bearer token for all AI endpoints |
-| `AI_API_KEY` | AI provider secret |
-| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 |
+| `AI_PROVIDER` | `openai` or `gemini`; defaults to `openai` |
+| `AI_API_KEY` | API key for the selected primary provider |
+| `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 (used by the OpenAI adapter) |
 | `AI_MODEL` | Model identifier required for chat |
+| `AI_FALLBACK_MODEL` | Optional Gemini fallback model when the primary OpenAI-compatible provider returns a retryable failure; defaults to `gemini-3.5-flash-lite` |
 | `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
 
 Generate a strong random access token for `GOJO_ACCESS_TOKEN`. Do not commit real secrets to GitHub or put them in the app.
