@@ -39,7 +39,7 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
 
 export type GojoOpportunityIdea = {title:string;audience:string;problem:string;idea:string;startupCost:string;firstTest:string;risk:string;revenueModel:string;pricingAssumption:string;monthlyCostAssumption:string;timeToFirstSale:string;difficulty:'Low'|'Medium'|'High';confidence:'Low'|'Medium'|'High'};
 export type GojoOpportunityShortlist = {opportunities:GojoOpportunityIdea[];recommendedIndex:number;recommendationReason:string;keyUnknowns:string[]};
-export async function discoverGojoOpportunities(goal:string):Promise<GojoOpportunityIdea[]>{
+export async function discoverGojoOpportunities(goal:string):Promise<GojoOpportunityShortlist>{
  const {url,token}=await getBackendSettings();
  if(!url)throw new Error('Add and save your backend URL in AI Connection first.');
  if(!token)throw new Error('Add your backend access token in AI Connection first.');
