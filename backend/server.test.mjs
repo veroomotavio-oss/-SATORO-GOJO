@@ -38,7 +38,7 @@ before(async () => {
     const payload = JSON.parse(raw || '{}');
     const system = payload.messages?.[0]?.content || '';
     let content;
-    if (system.includes('opportunity discovery engine')) {
+    if (system.includes('opportunity discovery')) {
       content = JSON.stringify({ recommendedIndex: 1, recommendationReason: 'Low-cost sample-based validation.', keyUnknowns: ['Willingness to pay', 'Customer acquisition cost'], opportunities: [
         { title: 'Digital menu setup', audience: 'Small independent cafes', problem: 'Menus are hard to update online', idea: 'Create simple mobile-friendly digital menus', startupCost: 'Zero upfront cost if using free hosting', firstTest: 'Ask three cafe owners to review a sample', risk: 'Willingness to pay is unverified', revenueModel: 'One-time setup fee', pricingAssumption: 'Hypothetical starter price only', monthlyCostAssumption: 'Free tier assumed', timeToFirstSale: 'Uncertain; depends on outreach', difficulty: 'Medium', confidence: 'Low' },
         { title: 'Product photo assistance', audience: 'Small online sellers', problem: 'Product listings lack clear photos', idea: 'Offer basic product photo editing using free tools', startupCost: 'Zero upfront cost using existing phone and free tools', firstTest: 'Prepare one sample and request feedback', risk: 'Quality and demand need validation', revenueModel: 'Per product batch', pricingAssumption: 'Hypothetical price to test', monthlyCostAssumption: 'No fixed costs assumed', timeToFirstSale: 'Uncertain; depends on sample feedback', difficulty: 'Low', confidence: 'Low' },
