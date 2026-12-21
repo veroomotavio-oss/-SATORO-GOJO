@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { Link } from 'expo-router';
+import { useWorkspace } from '../src/workspace';
 
 const C = { bg: '#080612', panel: '#120D20', purple: '#A477FF', light: '#D0B9FF', white: '#F7F3FF', muted: '#9A91AD', line: '#302441' };
 
@@ -11,10 +12,10 @@ function Module({ icon, title, detail, href }: { icon: string; title: string; de
 }
 export default function HomeScreen() {
   return <View style={s.screen}><ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-    <View style={s.header}><View style={s.logo}><Text style={s.logoText}>S</Text></View><View style={{flex:1}}><Text style={s.brand}>SATORO <Text style={{color:C.light}}>GOJO</Text></Text><Text style={s.tagline}>AUTONOMOUS BUSINESS INTELLIGENCE</Text></View><View style={s.status}><View style={s.dot}/><Text style={s.statusText}>READY</Text></View></View>
+    <View style={s.header}><View style={s.logo}><Text style={s.logoText}>S</Text></View><View style={{flex:1}}><Text style={s.brand}>SATORO <Text style={{color:C.light}}>GOJO</Text></Text><Text style={s.tagline}>AUTONOMOUS BUSINESS INTELLIGENCE</Text></View><View style={s.status}><View style={s.dot}/><Text style={s.statusText}>{ready ? "READY" : "LOADING"}</Text></View></View>
     <View style={s.hero}><Text style={s.kicker}>YOUR BUSINESS COMMAND CENTER</Text><Text style={s.heroTitle}>Think bigger.{"\n"}<Text style={{color:C.light}}>Build smarter.</Text></Text><Text style={s.heroCopy}>Turn ideas into plans, projects and real progress — all from one intelligent workspace.</Text><Link href="/build" asChild><Pressable style={({pressed})=>[s.cta,pressed&&{opacity:.8}]}><Text style={s.ctaText}>＋  CREATE A PROJECT</Text></Pressable></Link><Text style={s.footnote}>WORKSPACE FOUNDATION · PHASE 01</Text><View pointerEvents="none" style={s.glow}/></View>
     <View style={s.section}><Text style={s.sectionTitle}>OVERVIEW</Text><Text style={s.sectionSub}>YOUR COMMAND CENTER</Text></View>
-    <View style={s.metrics}><Metric label="PROJECTS" value="—" note="Ready to begin"/><Metric label="OPPORTUNITIES" value="—" note="Discovery pending"/><Metric label="TASKS" value="—" note="Nothing in motion"/></View>
+    <View style={s.metrics}><Metric label="PROJECTS" value={String(projects.length)} note="In your workspace"/><Metric label="OPPORTUNITIES" value={String(opportunities.length)} note="Ideas captured"/><Metric label="OPEN TASKS" value={String(openTasks)} note={`${tasks.length - openTasks} completed`}/></View>
     <View style={s.section}><Text style={s.sectionTitle}>WORKSPACE</Text><Text style={s.sectionSub}>EXPLORE YOUR TOOLS</Text></View>
     <View style={s.modules}><Module icon="⌕" title="Discover" detail="Research ideas and uncover opportunities." href="/discover"/><Module icon="◈" title="Build" detail="Shape ideas into practical launch plans." href="/build"/><Module icon="▤" title="Workforce" detail="Coordinate tasks, roles and progress." href="/workforce"/><Module icon="◎" title="Intelligence" detail="Organize research and business knowledge." href="/intelligence"/></View>
     <View style={s.footer}><Text style={s.footerBrand}>SATORO GOJO</Text><Text style={s.footerSub}>ONE VISION. MANY POSSIBILITIES.</Text><Text style={s.version}>FOUNDATION BUILD 01</Text></View>
