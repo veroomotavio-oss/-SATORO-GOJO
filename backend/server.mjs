@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (req.method !== 'POST' || url.pathname !== '/api/chat') {
+  if (req.method !== 'POST' || !['/api/chat', '/api/plan'].includes(url.pathname)) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -93,20 +93,18 @@ const server = http.createServer(async (req, res) => {
 
   try {
     const body = await readJson(req);
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const planning = url.pathname === '/api/plan';
+    const message = typeof (planning ? body.goal : body.message) === 'string' ? (planning ? body.goal : body.message).trim() : '';
     if (!message || message.length > 8000) {
-      return send(res, 400, { error: 'Message must contain 1–8000 characters.' }, origin);
+      return send(res, 400, { error: (planning ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
-    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const history = !planning && Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const systemPrompt = planning
+      ? 'You are the CEO planning agent for SATORO GOJO. Turn the owner goal into a realistic, low-cost plan. You coordinate exactly these specialist roles: Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent. Do not claim work has been executed. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","firstStep":"string","workstreams":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","objective":"string","tasks":["string"]}],"risks":["string"],"approvalRequired":["string"]}. Include 3-5 relevant workstreams, 2-4 actionable tasks per workstream, concise text, realistic free-first actions. Never suggest deception, spam, or bypassing platform rules. Any publishing, sending, account changes or spending must be listed under approvalRequired.'
+      : 'You are GOJO, the planning assistant inside SATORO GOJO. Help the owner research, plan and manage legitimate business projects. Be clear about uncertainty. Do not claim to have performed external actions. Prepare plans and drafts; ask for explicit approval before sending messages, spending money, publishing content, or changing external accounts.';
     const messages = [
-      {
-        role: 'system',
-        content: 'You are GOJO, the planning assistant inside SATORO GOJO. Help the owner research, plan and manage legitimate business projects. Be clear about uncertainty. Do not claim to have performed external actions. Prepare plans and drafts; ask for explicit approval before sending messages, spending money, publishing content, or changing external accounts.',
-      },
-      ...history.filter(item =>
-        item && ['user', 'assistant'].includes(item.role) &&
-        typeof item.content === 'string'
-      ).map(item => ({ role: item.role, content: item.content.slice(0, 4000) })),
+      { role: 'system', content: systemPrompt },
+      ...history.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string').map(item => ({ role: item.role, content: item.content.slice(0, 4000) })),
       { role: 'user', content: message },
     ];
 
@@ -126,6 +124,20 @@ const server = http.createServer(async (req, res) => {
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) {
       return send(res, 502, { error: 'AI provider returned an empty response.' }, origin);
+    }
+    if (planning) {
+      try {
+        const cleaned = reply.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');
+        const plan = JSON.parse(cleaned);
+        const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
+        if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.workstreams) || plan.workstreams.length < 1 || plan.workstreams.length > 5) throw new Error('Invalid plan structure.');
+        plan.workstreams = plan.workstreams.filter(w => w && allowedAgents.has(w.agent) && typeof w.title === 'string' && typeof w.objective === 'string' && Array.isArray(w.tasks)).slice(0, 5).map(w => ({ agent: w.agent, title: w.title.slice(0, 120), objective: w.objective.slice(0, 500), tasks: w.tasks.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 240)) }));
+        plan.risks = Array.isArray(plan.risks) ? plan.risks.filter(x => typeof x === 'string').slice(0, 6) : [];
+        plan.approvalRequired = Array.isArray(plan.approvalRequired) ? plan.approvalRequired.filter(x => typeof x === 'string').slice(0, 6) : [];
+        return send(res, 200, { plan, model: AI_MODEL }, origin);
+      } catch {
+        return send(res, 502, { error: 'The planning agent returned an invalid plan. Please try again.' }, origin);
+      }
     }
     return send(res, 200, { reply: reply.trim(), model: AI_MODEL }, origin);
   } catch (error) {
