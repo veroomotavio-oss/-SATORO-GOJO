@@ -1,5 +1,16 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
-const C={bg:'#080612',panel:'#120D20',purple:'#A477FF',light:'#D0B9FF',white:'#F7F3FF',muted:'#9A91AD',line:'#302441'};
-export default function ModuleScreen(){return <ScrollView style={s.screen} contentContainerStyle={s.content}><Link href="/" style={s.back}>←  BACK TO COMMAND CENTER</Link><Text style={s.brand}>SATORO <Text style={{color:C.light}}>GOJO</Text></Text><Text style={s.kicker}>PROJECT STUDIO</Text><Text style={s.title}>BUILD</Text><Text style={s.headline}>Turn an idea into a launch plan.</Text><View style={s.panel}><Text style={s.panelTitle}>WORKSPACE INITIALIZING</Text><Text style={s.body}>This workspace will turn an approved opportunity into milestones, launch steps and a practical execution plan.</Text><Text style={s.note}>FOUNDATION MODULE · CONNECTED TO MAIN APP</Text></View></ScrollView>}
-const s=StyleSheet.create({screen:{flex:1,backgroundColor:C.bg},content:{padding:24,paddingTop:32,maxWidth:900,width:'100%',alignSelf:'center'},back:{color:C.light,fontSize:11,fontWeight:'800',letterSpacing:1,marginBottom:35},brand:{color:C.white,fontSize:15,fontWeight:'900',letterSpacing:2},kicker:{color:C.purple,fontSize:10,fontWeight:'900',letterSpacing:2,marginTop:55},title:{color:C.white,fontSize:34,fontWeight:'900',marginTop:12},headline:{color:C.light,fontSize:17,fontWeight:'700',marginTop:10},panel:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:18,padding:22,marginTop:32},panelTitle:{color:C.light,fontSize:10,fontWeight:'900',letterSpacing:1.5},body:{color:C.muted,fontSize:14,lineHeight:23,marginTop:14},note:{color:'#716782',fontSize:9,letterSpacing:1,marginTop:24}});
+import React,{useState} from 'react';
+import {Text,View} from 'react-native';
+import {useWorkspace} from '../src/workspace';
+import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
+export default function BuildScreen(){
+ const {projects,addProject,tasks,addTask}=useWorkspace();
+ const [name,setName]=useState(''),[description,setDescription]=useState('');
+ const [taskTitle,setTaskTitle]=useState(''),[selected,setSelected]=useState(''),[priority,setPriority]=useState<'Low'|'Medium'|'High'>('Medium');
+ const create=()=>{if(!name.trim())return;addProject(name,description);setName('');setDescription('');};
+ const createTask=()=>{const target=selected||projects[0]?.id;if(!taskTitle.trim()||!target)return;addTask(taskTitle,target,priority);setTaskTitle('');};
+ return <Page kicker="PROJECT STUDIO" title="BUILD" subtitle="Create projects, break them into tasks, and move ideas toward launch.">
+ <Panel title="CREATE A PROJECT"><Field label="PROJECT NAME" value={name} onChangeText={setName} placeholder="Name your project"/><Field label="PROJECT DESCRIPTION" value={description} onChangeText={setDescription} placeholder="What are you building and why?" multiline/><Action label="CREATE PROJECT" onPress={create}/></Panel>
+ <Panel title="ADD A TASK"><Field label="TASK" value={taskTitle} onChangeText={setTaskTitle} placeholder="What needs to get done?"/><Text style={{color:'#A99ABF',fontSize:9,marginBottom:8}}>PROJECT: {projects.find(p=>p.id===(selected||projects[0]?.id))?.name||'Create a project first'}</Text><View style={{flexDirection:'row',gap:7,marginBottom:12}}>{(['Low','Medium','High'] as const).map(v=><Action key={v} label={priority===v?'✓ '+v.toUpperCase():v.toUpperCase()} secondary={priority!==v} onPress={()=>setPriority(v)}/>)}</View><Action label="ADD TASK" onPress={createTask}/></Panel>
+ <Panel title={`PROJECTS · ${projects.length}`}>{projects.length===0?<Empty text="No projects yet. Create one here or approve an idea in Discovery."/>:projects.map(p=><Item key={p.id} title={p.name} detail={p.description||'No description added.'} tag={p.status}><Text style={{fontSize:9,color:'#9A91AD',marginTop:7}}>{tasks.filter(t=>t.projectId===p.id&&t.done).length} / {tasks.filter(t=>t.projectId===p.id).length} tasks complete</Text></Item>)}</Panel>
+ </Page>;
+}
