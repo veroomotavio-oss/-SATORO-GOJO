@@ -2,37 +2,47 @@
 
 A black-and-purple business workspace for web and Android, built with Expo and React Native.
 
-## Current MVP features
+## Functional MVP features
 
-- Opportunity capture with audience, problem and proposed solution.
-- Approve an opportunity to create a project and starter validation tasks.
-- Create projects and add prioritized tasks.
-- Track open and completed tasks.
-- Save and organize business research and notes.
-- Dashboard metrics update from workspace data.
-- Local persistence using AsyncStorage (data stays on the device/browser where it was entered).
+- Capture business opportunities with a target audience, customer problem and proposed solution.
+- Approve an opportunity to create a project and three starter validation tasks.
+- Create projects and assign prioritized tasks to them.
+- Track open and completed work.
+- Open a dedicated project workspace with an evidence-first six-step launch playbook.
+- Save and organize research, customer insights, decisions, finance and marketing notes.
+- Live dashboard counts for projects, opportunities and tasks.
+- Local persistence through AsyncStorage.
 
-## Run locally
+## Run the project
 
 ```bash
 npm install
 npx expo start
 ```
 
-Press `w` for web or scan the Expo QR code with Expo Go for Android development.
+Press `w` for web, or scan the Expo QR code with Expo Go for Android development.
 
-## Type checking
+## Build outputs
+
+- Web static export: `npm run build:web`
+- Android preview APK: `npm run build:android`
+
+Android cloud builds use Expo Application Services (EAS) and require an EAS account/login. The preview profile is configured to produce an APK.
+
+## Validation
 
 ```bash
 npm run typecheck
 ```
 
-## Important limitations
+A GitHub Actions workflow is configured to run the TypeScript check on pushes and pull requests.
 
-This is an early functional MVP. It does not yet include user accounts, cloud synchronization between devices, an AI model/backend, external app integrations, payments, or a production Android APK. Local workspace data is stored on the current device/browser and is not automatically shared across platforms.
+## Current boundaries
+
+This is a functional local-first MVP, not yet the full autonomous AI platform. It currently has no AI model/backend, user accounts, cloud sync, multi-user collaboration, external app integrations, payment processing or deployed public website. Data stays in the browser or device where it was entered; it does not automatically sync between web and Android. The launch playbook is a reusable planning template, not AI-generated market research.
 
 ## App identity
 
 - Expo name: SATORO GOJO
-- Android application ID: `com.satorogojo.app`
 - Expo slug: `satoro-gojo`
+- Android application ID: `com.satorogojo.app`
