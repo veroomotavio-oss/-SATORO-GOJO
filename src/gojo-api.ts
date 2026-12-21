@@ -21,6 +21,20 @@ export async function getBackendSettings() {
   return { url: (url || '').replace(/\/$/, ''), token: token || '' };
 }
 
+export async function checkGojoBackend(): Promise<{reachable:boolean;aiConfigured:boolean;message:string}> {
+  const {url,token}=await getBackendSettings();
+  if(!url||!token)return {reachable:false,aiConfigured:false,message:'Save the backend URL and access token in AI Connection.'};
+  try {
+    const response=await fetch(url+'/api/status',{headers:{authorization:'Bearer '+token}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)return {reachable:false,aiConfigured:false,message:typeof data.error==='string'?data.error:'Backend status check failed.'};
+    const aiConfigured=data.aiConfigured===true;
+    return {reachable:true,aiConfigured,message:aiConfigured?'Backend is reachable and AI provider configuration is present.':'Backend is reachable, but the server AI provider is not configured.'};
+  } catch {
+    return {reachable:false,aiConfigured:false,message:'Could not reach the backend. Check the server URL and internet connection.'};
+  }
+}
+
 export async function sendGojoMessage(message: string, history: ChatMessage[]) {
   const { url, token } = await getBackendSettings();
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
