@@ -8,6 +8,7 @@ const TOKEN = 'test-gojo-token';
 let backend;
 let provider;
 let baseUrl;
+let lastSystemPrompt = '';
 
 async function freePort() {
   const server = net.createServer();
@@ -37,6 +38,7 @@ before(async () => {
     for await (const chunk of req) raw += chunk;
     const payload = JSON.parse(raw || '{}');
     const system = payload.messages?.[0]?.content || '';
+    lastSystemPrompt = system;
     let content;
     if (system.includes('opportunity discovery')) {
       content = JSON.stringify({ recommendedIndex: 1, recommendationReason: 'Low-cost sample-based validation.', keyUnknowns: ['Willingness to pay', 'Customer acquisition cost'], opportunities: [
@@ -108,6 +110,8 @@ test('chat endpoint returns the AI provider response', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.reply, 'GOJO chat test reply.');
   assert.equal(data.model, 'test-model');
+  assert.match(lastSystemPrompt, /owner may be under 18/i);
+  assert.match(lastSystemPrompt, /Never help bypass age limits/i);
 });
 
 test('planner returns specialist workstreams', async () => {
