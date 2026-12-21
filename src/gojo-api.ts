@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notifyCloudAccountChanged } from './cloud-account';
+import { getSecureItem, setSecureItem } from './secure-storage';
 
 export const BACKEND_URL_KEY = 'satoro-gojo-ai-backend-url';
 export const BACKEND_TOKEN_KEY = 'satoro-gojo-backend-access-token';
@@ -146,7 +147,7 @@ export async function saveCloudWorkspace(accessToken: string, workspace: Record<
 }
 
 async function refreshCloudAccessToken(): Promise<string | null> {
-  const refreshToken = await AsyncStorage.getItem(ACCOUNT_REFRESH_TOKEN_KEY);
+  const refreshToken = await getSecureItem(ACCOUNT_REFRESH_TOKEN_KEY);
   if (!refreshToken) return null;
   const { url, token } = await getBackendSettings();
   if (!url || !token) return null;
@@ -157,8 +158,8 @@ async function refreshCloudAccessToken(): Promise<string | null> {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || typeof data.accessToken !== 'string') return null;
-  await AsyncStorage.setItem(ACCOUNT_ACCESS_TOKEN_KEY, data.accessToken);
-  if (typeof data.refreshToken === 'string') await AsyncStorage.setItem(ACCOUNT_REFRESH_TOKEN_KEY, data.refreshToken);
+  await setSecureItem(ACCOUNT_ACCESS_TOKEN_KEY, data.accessToken);
+  if (typeof data.refreshToken === 'string') await setSecureItem(ACCOUNT_REFRESH_TOKEN_KEY, data.refreshToken);
   notifyCloudAccountChanged();
   return data.accessToken;
 }
