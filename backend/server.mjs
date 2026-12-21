@@ -192,7 +192,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
       const password = typeof body.password === 'string' ? body.password : '';
-      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return send(res, 400, { error: 'Enter a valid email address.' }, origin);
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter a valid email address.' }, origin);
       if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'Password must be 8–128 characters.' }, origin);
       const signup = url.pathname.endsWith('/signup');
       const data = await supabaseAccountRequest(signup ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { email, password });
