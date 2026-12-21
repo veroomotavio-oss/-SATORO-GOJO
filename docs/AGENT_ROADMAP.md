@@ -11,6 +11,8 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Opportunity approval creates a project and specialist tasks; GOJO can prepare internal first-draft business materials.
 - Specialist workforce can generate internal deliverables for queued tasks.
 - Local workspace records for opportunities, projects, tasks, notes, customers, finance, approvals, products and orders.
+- Owner Approval Centre with Pending, Approved and Rejected views; approval status is explicitly separate from actual external execution.
+- Workforce tasks remain open until the owner reviews the generated work and marks them complete.
 - Project lifecycle controls (Planning, Active, Complete) and task progress display.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
 - Local JSON backup/restore with record validation.
@@ -23,7 +25,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Discovery currently creates AI-generated hypotheses; it does not perform live web research or verify market demand.
 - No connected Gmail, WhatsApp Business, Instagram, Drive, Sheets, Shopify or payment-provider accounts.
 - No external publishing, customer messaging, purchasing, payments, business registration or account changes.
-- No complete audit log or production-grade per-user authorization model.
+- No complete append-only audit log or production-grade per-user authorization model.
 - Local workspace data and saved agent runs can be lost if the device/app data is removed without a backup.
 
 ## Next build stages
