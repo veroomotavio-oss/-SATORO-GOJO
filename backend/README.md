@@ -28,7 +28,7 @@ Set these on the server/hosting provider, never inside the Android app:
 | `AI_BASE_URL` | OpenAI-compatible API base URL; defaults to https://api.openai.com/v1 (used by the OpenAI adapter) |
 | `AI_MODEL` | Model identifier required for chat |
 | `AI_FALLBACK_MODEL` | Optional Gemini fallback model when the primary OpenAI-compatible provider returns a retryable failure; defaults to `gemini-3.5-flash-lite` |
-| `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
+| `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |\n| `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |\n| `SUPABASE_ANON_KEY` | Supabase publishable/anon key used for email-password authentication and user-token validation |\n| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend to store user-scoped workspace records; never put it in the app or GitHub |
 
 Generate a strong random access token for `GOJO_ACCESS_TOKEN`. Do not commit real secrets to GitHub or put them in the app.
 
@@ -74,4 +74,4 @@ All external actions still require official integrations, user-granted permissio
 
 Deploy this folder to a Node.js 20+ host that supports persistent HTTP services. Configure the environment variables in the host dashboard, then use the public HTTPS service URL in the app's AI Connection screen.
 
-This is an initial backend foundation, not a complete production security review. Before public launch, add per-user identity and token management, persistent rate limiting, monitoring, and stricter origin policy.
+This is an initial backend foundation, not a complete production security review. Before public launch, add persistent rate limiting, monitoring, backup/restore drills, account recovery review and stricter origin policy.
