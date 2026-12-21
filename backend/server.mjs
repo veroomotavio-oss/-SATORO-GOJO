@@ -9,6 +9,9 @@ const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').trim().toLowerCase();
 const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
 const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -87,6 +90,66 @@ function authorized(req) {
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(ACCESS_TOKEN));
 }
 
+async function supabaseAuthUser(accessToken) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Cloud workspace is not configured on the server.');
+  }
+  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
+    headers: { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + accessToken },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user && typeof user.id === 'string' ? user : null;
+}
+
+async function readWorkspace(userId) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?user_id=eq.' + encodeURIComponent(userId) + '&select=data,updated_at&limit=1', {
+    headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Cloud workspace read failed with HTTP ' + response.status);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+
+async function writeWorkspace(userId, data) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?on_conflict=user_id', {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
+      'content-type': 'application/json',
+      prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify({ user_id: userId, data, updated_at: new Date().toISOString() }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Cloud workspace save failed with HTTP ' + response.status);
+  const rows = await response.json().catch(() => []);
+  return Array.isArray(rows) && rows[0] ? rows[0] : { data, updated_at: new Date().toISOString() };
+}
+
+async function supabaseAccountRequest(path, payload) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Cloud accounts are not configured on the server.');
+  }
+  const response = await fetch(SUPABASE_URL + path, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof data.msg === 'string' ? data.msg : typeof data.message === 'string' ? data.message : typeof data.error_description === 'string' ? data.error_description : 'Account request failed.';
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || '';
   if (origin && allowedOrigins.length && !allowedOrigins.includes(origin)) {
@@ -111,7 +174,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && url.pathname === '/api/status') || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/workspace'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
