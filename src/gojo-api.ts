@@ -36,6 +36,19 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
   return data.reply.trim();
 }
 
+
+export type GojoOpportunityIdea = {title:string;audience:string;problem:string;idea:string;startupCost:string;firstTest:string;risk:string};
+export async function discoverGojoOpportunities(goal:string):Promise<GojoOpportunityIdea[]>{
+ const {url,token}=await getBackendSettings();
+ if(!url)throw new Error('Add and save your backend URL in AI Connection first.');
+ if(!token)throw new Error('Add your backend access token in AI Connection first.');
+ const response=await fetch(url+'/api/discover',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({goal})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(getBackendError(data,'GOJO could not discover opportunities.'));
+ if(!Array.isArray(data.opportunities)||data.opportunities.length<3)throw new Error('The discovery service returned an invalid shortlist.');
+ return data.opportunities as GojoOpportunityIdea[];
+}
+
 export type GojoWorkstream = { agent: string; title: string; objective: string; tasks: string[] };
 export type GojoPlan = { summary: string; firstStep?: string; workstreams: GojoWorkstream[]; risks: string[]; approvalRequired: string[] };
 
