@@ -1,11 +1,11 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Link } from 'expo-router';
 import { useWorkspace } from '../src/workspace';
 
 const C={bg:'#0B1118',panel:'#141E28',accent:'#55C7B5',light:'#A8F0DF',white:'#F3F7FA',muted:'#9AAAB5',line:'#293945'};
 function Metric({label,value,note}:{label:string;value:string;note:string}){return <View style={s.metric}><Text style={s.mLabel}>{label}</Text><Text style={s.mValue}>{value}</Text><Text style={s.mNote}>{note}</Text></View>}
-function Jump({href,title,detail}:{href:any;title:string;detail:string}){return <Link href={href} style={s.jump}><Text style={s.jumpTitle}>{title}  ›</Text><Text style={s.jumpDetail}>{detail}</Text></Link>}
+function Jump({href,title,detail}:{href:any;title:string;detail:string}){return <Link href={href} asChild><Pressable style={({pressed})=>[s.jump,pressed&&{opacity:.75}]}><Text style={s.jumpTitle}>{title}  ›</Text><Text style={s.jumpDetail}>{detail}</Text></Pressable></Link>}
 function PageTitle({index,title,subtitle}:{index:string;title:string;subtitle:string}){return <View style={s.pageHead}><Text style={s.kicker}>SATORO GOJO  ·  {index}</Text><Text style={s.title}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View>}
 export default function HomeScreen(){
  const {width}=useWindowDimensions();const {ready,projects,opportunities,tasks,customers,financeEntries,approvals}=useWorkspace();
