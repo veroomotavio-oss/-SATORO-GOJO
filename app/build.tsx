@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {Text,View,Pressable,ActivityIndicator} from 'react-native';
 import {Link} from 'expo-router';
 import {useWorkspace} from '../src/workspace';
-import {createGojoPlan,executeGojoPlan,GojoExecutionRun,saveGojoRun} from '../src/gojo-api';
+import {createGojoPlan,executeGojoPlan,saveGojoRun} from '../src/gojo-api';\nimport type {GojoExecutionRun} from '../src/gojo-api';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 export default function BuildScreen(){
  const {projects,addProject,tasks,addTask,addApproval}=useWorkspace();
