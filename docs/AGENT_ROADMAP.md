@@ -12,6 +12,7 @@ Build a practical, free-first business operating system. Never present an AI sug
 - Specialist workforce can generate internal deliverables for queued tasks.
 - Local workspace records for opportunities, projects, tasks, notes, customers, finance, approvals, products and orders.
 - Owner Approval Centre with Pending, Approved and Rejected views; approval status is explicitly separate from actual external execution.
+- Local activity history for key workspace mutations, capped at 500 records and included in validated workspace backups; this is not a tamper-proof server audit log.
 - Workforce tasks remain open until the owner reviews the generated work and marks them complete.
 - Project lifecycle controls (Planning, Active, Complete) and task progress display.
 - Operations snapshot for leads, pending orders, low stock and manually recorded net finances.
