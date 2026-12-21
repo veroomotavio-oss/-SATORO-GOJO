@@ -171,6 +171,7 @@ const server = http.createServer(async (req, res) => {
       service: 'satoro-gojo-backend',
       aiConfigured: Boolean(AI_API_KEY && AI_MODEL),
       authenticationConfigured: Boolean(ACCESS_TOKEN),
+      cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY),
     }, origin);
   }
 
