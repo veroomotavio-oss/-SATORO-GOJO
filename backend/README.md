@@ -43,7 +43,7 @@ Never commit real secrets to GitHub or put provider keys or the Supabase service
 4. Enable email/password authentication in Supabase Auth and configure email confirmation.
 5. In the app, configure and test the backend under AI Connection, then open Account & Sync to create an account or sign in.
 
-The app stores its Supabase access and refresh tokens in device storage, refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
+The app stores its Supabase access and refresh tokens in encrypted native secure storage on Android (with browser storage used only for web builds), refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
 
 Projects, tasks, opportunities, notes, customer records, cashbook entries and approval records sync as one JSON workspace document. AI chat history and specialist run history remain device-local in this first cloud-sync phase. Signing out stops cloud sync but leaves the existing local workspace on the device.
 
