@@ -133,7 +133,22 @@ const server = http.createServer(async (req, res) => {
     });
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      return send(res, 502, { error: 'AI provider request failed.', providerStatus: upstream.status }, origin);
+      const providerError = result?.error && typeof result.error === 'object'
+        ? {
+            message: typeof result.error.message === 'string' ? result.error.message.slice(0, 500) : 'No provider message supplied.',
+            type: typeof result.error.type === 'string' ? result.error.type.slice(0, 100) : undefined,
+            code: typeof result.error.code === 'string' ? result.error.code.slice(0, 100) : undefined,
+          }
+        : { message: 'The provider returned an unreadable error response.' };
+      console.error('AI provider request failed:', JSON.stringify({
+        status: upstream.status,
+        error: providerError,
+      }));
+      return send(res, 502, {
+        error: 'AI provider request failed.',
+        providerStatus: upstream.status,
+        providerError,
+      }, origin);
     }
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) {
