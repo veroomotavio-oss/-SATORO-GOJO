@@ -15,7 +15,7 @@ type Store = { ready: boolean; importBackup: (raw: string) => boolean; opportuni
 const KEY = 'satoro-gojo-workspace-v1';
 const WorkspaceContext = createContext<Store | null>(null);
 const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-const isIsoDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value+'T00:00:00.000Z').toISOString().slice(0,10)===value;
+const isIsoDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value+'T00:00:00.000Z').toISOString().slice(0,10)===value;
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
  const [opportunities,setOpportunities]=useState<Opportunity[]>([]);
  const [projects,setProjects]=useState<Project[]>([]);
