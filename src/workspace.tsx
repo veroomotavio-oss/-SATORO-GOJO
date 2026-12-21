@@ -44,7 +44,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   toggleTask:(id)=>setTasks(v=>v.map(t=>t.id===id?{...t,done:!t.done}:t)),
   addNote:(title,body,category)=>setNotes(v=>[{id:makeId(),title:title.trim(),body:body.trim(),category,createdAt:new Date().toISOString()},...v]),
   deleteNote:(id)=>setNotes(v=>v.filter(n=>n.id!==id))
- }),[ready,opportunities,projects,tasks,notes,customers,financeEntries,approvals]);
+ }),[ready,opportunities,projects,tasks,notes,customers,financeEntries,approvals,products,orders]);
  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 export function useWorkspace(){const value=useContext(WorkspaceContext);if(!value)throw new Error('useWorkspace must be used inside WorkspaceProvider');return value;}
