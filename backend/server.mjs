@@ -146,8 +146,8 @@ const server = http.createServer(async (req, res) => {
         role: item.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: item.content }],
       }));
-      upstream = await fetchWithRetry(() => fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(AI_MODEL) + ':generateContent',
+      const makeGeminiRequest = (model) => () => fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
         {
           method: 'POST',
           headers: {
@@ -161,34 +161,34 @@ const server = http.createServer(async (req, res) => {
           }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
-      ));
-      if (RETRYABLE_AI_STATUSES.has(upstream.status)) {
-        const fallbackModel = AI_FALLBACK_MODEL;
-        if (fallbackModel && fallbackModel !== AI_MODEL) {
-          console.warn(`Primary Gemini model ${AI_MODEL} returned ${upstream.status}; trying fallback model ${fallbackModel}.`);
-          const fallbackUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(fallbackModel) + ':generateContent';
-          const fallbackRequest = () => fetch(fallbackUrl, {
-            method: 'POST',
-            headers: {
-              'x-goog-api-key': AI_API_KEY,
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: geminiContents,
-              generationConfig: { temperature: 0.4 },
-            }),
-            signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
-          });
-          const fallbackUpstream = await fetchWithRetry(fallbackRequest, 1);
+      );
+      let primaryTimedOut = false;
+      try {
+        upstream = await fetchWithRetry(makeGeminiRequest(AI_MODEL), 2);
+      } catch (error) {
+        if (!error || (error.name !== 'TimeoutError' && error.name !== 'AbortError')) throw error;
+        primaryTimedOut = true;
+        console.warn(`Primary Gemini model ${AI_MODEL} timed out; switching to fallback model.`);
+      }
+
+      const shouldFallback = primaryTimedOut || (upstream && RETRYABLE_AI_STATUSES.has(upstream.status));
+      if (shouldFallback && AI_FALLBACK_MODEL && AI_FALLBACK_MODEL !== AI_MODEL) {
+        console.warn(`Trying Gemini fallback model ${AI_FALLBACK_MODEL}.`);
+        try {
+          const fallbackUpstream = await fetchWithRetry(makeGeminiRequest(AI_FALLBACK_MODEL), 1);
           upstream = fallbackUpstream;
           if (fallbackUpstream.ok) {
-            responseModel = fallbackModel;
-            console.log(`Gemini fallback succeeded using ${fallbackModel}.`);
+            responseModel = AI_FALLBACK_MODEL;
+            console.log(`Gemini fallback succeeded using ${AI_FALLBACK_MODEL}.`);
           } else {
-            console.error(`Gemini fallback model ${fallbackModel} also failed with status ${fallbackUpstream.status}.`);
+            console.error(`Gemini fallback model ${AI_FALLBACK_MODEL} failed with status ${fallbackUpstream.status}.`);
           }
+        } catch (error) {
+          console.error(`Gemini fallback model ${AI_FALLBACK_MODEL} request failed:`, error instanceof Error ? error.message : 'Unknown error');
+          if (primaryTimedOut) throw error;
         }
+      } else if (primaryTimedOut) {
+        throw new Error('Primary Gemini request timed out and no distinct fallback model is configured.');
       }
     } else if (AI_PROVIDER === 'openai') {
       upstream = await fetch(AI_BASE_URL + '/chat/completions', {
