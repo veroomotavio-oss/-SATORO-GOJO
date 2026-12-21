@@ -7,10 +7,10 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Capture business opportunities with a target audience, customer problem and proposed solution.
 - Compare a three-option opportunity shortlist with an AI recommendation, cost/pricing assumptions, risks and free first tests. These are hypotheses, not verified market research.
 - Approve an opportunity to create a project, specialist tasks and initial internal business drafts.
-- Create projects, assign prioritized tasks, update project lifecycle status and monitor task completion.
+- Create projects, assign prioritized tasks, set task deadlines, flag overdue work, update project lifecycle status and monitor task completion.
 - Track open and completed work; workforce completion is an explicit owner review action.
 - Review, approve or reject sensitive-action requests in a dedicated Approval Centre; approval records permission but does not perform the external action.
-- Review up to 500 timestamped local activity records covering key workspace changes; activity history is included in backups and is not represented as a tamper-proof cloud audit log.
+- Review up to 500 timestamped local activity records covering key workspace changes, including deadline changes; activity history is included in backups and is not represented as a tamper-proof cloud audit log.
 - Enforce a safe local sales-order lifecycle: Pending → Processing → Completed, with cancellation and stock restoration only before completion; cancelled orders can be reopened only when stock is available.
 - Save and organize research, customer insights, decisions, finance and marketing notes.
 - Review operating indicators for leads, pending orders, low stock and manually recorded net finances.
