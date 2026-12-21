@@ -22,8 +22,23 @@ function getBackendError(data: any, fallback: string) {
 }
 
 export async function getBackendSettings() {
-  const [url, token] = await Promise.all([AsyncStorage.getItem(BACKEND_URL_KEY), AsyncStorage.getItem(BACKEND_TOKEN_KEY)]);
-  return { url: (url || '').replace(/\/$/, ''), token: token || '' };
+  const [url, secureToken] = await Promise.all([
+    AsyncStorage.getItem(BACKEND_URL_KEY),
+    getSecureItem(BACKEND_TOKEN_KEY),
+  ]);
+  let token = secureToken || '';
+
+  // Migrate tokens saved by older app versions into encrypted native storage.
+  if (!token) {
+    const legacyToken = await AsyncStorage.getItem(BACKEND_TOKEN_KEY);
+    if (legacyToken) {
+      token = legacyToken;
+      await setSecureItem(BACKEND_TOKEN_KEY, legacyToken);
+      await AsyncStorage.removeItem(BACKEND_TOKEN_KEY);
+    }
+  }
+
+  return { url: (url || '').replace(/\/$/, ''), token };
 }
 
 export async function sendGojoMessage(message: string, history: ChatMessage[]) {
