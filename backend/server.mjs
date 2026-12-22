@@ -76,13 +76,20 @@ function isTimeoutError(error) {
 
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
+  let lastError;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    lastResponse = await makeRequest();
-    if (!RETRYABLE_AI_STATUSES.has(lastResponse.status) || attempt === attempts - 1) return lastResponse;
-    const delayMs = 800;
-    console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
-    await new Promise(resolve => setTimeout(resolve, delayMs));
+    try {
+      lastResponse = await makeRequest();
+      if (!RETRYABLE_AI_STATUSES.has(lastResponse.status) || attempt === attempts - 1) return lastResponse;
+      console.warn(`AI provider temporary error ${lastResponse.status}; retrying (attempt ${attempt + 2}/${attempts}).`);
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts - 1) throw error;
+      console.warn(`AI provider network/timeout error; retrying (attempt ${attempt + 2}/${attempts}).`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 800));
   }
+  if (lastError) throw lastError;
   return lastResponse;
 }
 
@@ -381,7 +388,7 @@ const server = http.createServer(async (req, res) => {
         throw new Error('Primary Gemini request timed out and no distinct fallback model is configured.');
       }
     } else if (AI_PROVIDER === 'openai') {
-      upstream = await fetch(AI_BASE_URL + '/chat/completions', {
+      upstream = await fetchWithRetry(() => fetch(AI_BASE_URL + '/chat/completions', {
         method: 'POST',
         headers: {
           'authorization': 'Bearer ' + OPENAI_API_KEY,
@@ -389,7 +396,7 @@ const server = http.createServer(async (req, res) => {
         },
         body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
         signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
-      });
+      }), 2);
     } else {
       return send(res, 503, { error: 'Unsupported AI_PROVIDER. Use gemini or openai.' }, origin);
     }
