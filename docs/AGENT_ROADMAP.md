@@ -14,18 +14,14 @@ Free-first until revenue. Keep the app usable without a paid AI key. Do not put 
 - Add usage limits, error handling and cost visibility.
 - Start with a genuinely free/local option where feasible; compare current free tiers before selecting a provider.
 
-## Stage 3 — Agent planning
-- Add AI opportunity discovery that returns three zero-capital-first proposals with assumptions, validation steps and risks.
+## Stage 3 — Opportunity discovery
+- Generate three zero-capital-first proposals with assumptions, validation steps and risks.
 - Keep proposals separate from approved projects; owner approval is required before creating a project.
+- Current limitation: model-generated options are not live market research and must not be presented as verified demand.
 
-## Stage 3A — Verified market research (next)
+## Stage 4 — Verified market research
 - Add approved live research sources and citations before calling an opportunity researched or validated.
 - Compare local market requirements and platform restrictions; never present model-generated estimates as verified facts.
-
-## Stage 4 — Agent planning
-- Chat interface and conversation history.
-- Structured plan output: objective, steps, required inputs, risks and approval points.
-- Convert accepted steps into workspace tasks.
 
 ## Stage 5 — Business operations
 - Customer/contact records, offers, project pipeline, invoices and basic reporting.
