@@ -20,7 +20,7 @@ Planned stages:
 1. **Foundation added:** server-side AI gateway, protected chat endpoint, CEO planning endpoint, app connection screen and specialist workstream planning.
 2. **Execution foundation added:** specialist roles generate internal drafts and analyses from an approved plan; the app saves up to 20 recent run outputs locally.
 3. **Deployment verification pending:** configure server secrets and verify live chat, planning and execution end to end.
-4. Persistent server-side agent runs, cross-device task assignment, activity history and approval inbox.
+4. **Cloud specialist history added:** owner-scoped Supabase run storage, authenticated read/write endpoints, safe retry handling, and local-to-cloud history sync. Apply `backend/supabase/schema.sql` in the Supabase SQL Editor to create or upgrade the required table. This stores completed internal drafts; it does not run agents in the background.
 5. Business CRM, offers, invoices and reporting.
 6. Official email/messaging integrations, added one at a time; payment integrations only when an appropriate provider and safeguards are ready.
 
@@ -57,7 +57,7 @@ The `/api/chat` endpoint provides AI chat. `/api/plan` returns a structured CEO 
 
 ## Current boundaries
 
-Workspace data is stored locally on the device/browser and does not automatically sync. The backend is not deployed by a GitHub commit; hosting setup and provider credentials still require the owner. There are no independent background agents, user accounts, cloud sync, multi-user collaboration, external app integrations or payment processing yet. The current shared bearer-token approach is only suitable as an early single-owner prototype; production use needs individual accounts, per-user authorization, encrypted secret handling, audit logging and abuse controls. The shared bearer token is an MVP connection method, not production-grade per-user authentication.
+Workspace data is stored locally on the device/browser and does not automatically sync. Specialist run history can sync to Supabase for signed-in accounts after the SQL schema is applied and the Supabase server secrets are configured. The backend is not deployed by a GitHub commit; hosting setup and provider credentials still require the owner. There are no independent background agents, scheduled execution, cross-device task assignment, multi-user collaboration, external app integrations or payment processing yet. Cloud specialist run history is separate from full workspace sync. The current shared bearer-token approach is only suitable as an early single-owner prototype; production use needs individual accounts, per-user authorization, encrypted secret handling, audit logging and abuse controls. The shared bearer token is an MVP connection method, not production-grade per-user authentication.
 
 ## App identity
 
