@@ -127,7 +127,7 @@ async function readWorkspace(userId) {
 }
 
 async function readAgentRuns(userId) {
-  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs?user_id=eq.' + encodeURIComponent(userId) + '&select=id,goal,summary,agent_results,approval_required,created_at&order=created_at.desc&limit=20', {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs?user_id=eq.' + encodeURIComponent(userId) + '&select=id,client_run_id,goal,summary,agent_results,approval_required,created_at&order=created_at.desc&limit=20', {
     headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY },
     signal: AbortSignal.timeout(10_000),
   });
@@ -137,16 +137,17 @@ async function readAgentRuns(userId) {
 }
 
 async function writeAgentRun(userId, run) {
-  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs', {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs?on_conflict=user_id,client_run_id', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_SERVICE_ROLE_KEY,
       authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
       'content-type': 'application/json',
-      prefer: 'return=representation',
+      prefer: 'resolution=merge-duplicates,return=representation',
     },
     body: JSON.stringify({
       user_id: userId,
+      client_run_id: run.clientRunId,
       goal: run.goal,
       summary: run.summary,
       agent_results: run.agentResults,
@@ -341,9 +342,10 @@ const server = http.createServer(async (req, res) => {
       const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
       const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
       const agentResults = body.agentResults;
+      const clientRunId = typeof body.clientRunId === 'string' ? body.clientRunId.trim() : '';
       const approvalRequired = Array.isArray(body.approvalRequired) ? body.approvalRequired.filter(x => typeof x === 'string').slice(0, 8).map(x => x.slice(0, 300)) : [];
-      if (!goal || goal.length > 8000 || !summary || summary.length > 4000 || !Array.isArray(agentResults) || agentResults.length < 1 || agentResults.length > 5) {
-        return send(res, 400, { error: 'A valid goal, summary and 1–5 specialist results are required.' }, origin);
+      if (!/^[a-zA-Z0-9_-]{8,80}$/.test(clientRunId) || !goal || goal.length > 8000 || !summary || summary.length > 4000 || !Array.isArray(agentResults) || agentResults.length < 1 || agentResults.length > 5) {
+        return send(res, 400, { error: 'A valid run ID, goal, summary and 1–5 specialist results are required.' }, origin);
       }
       const safeResults = agentResults.filter(x => x && typeof x.agent === 'string' && typeof x.title === 'string' && typeof x.deliverable === 'string').slice(0, 5).map(x => ({
         agent: x.agent.slice(0, 80),
@@ -355,7 +357,7 @@ const server = http.createServer(async (req, res) => {
       if (!safeResults.length || Buffer.byteLength(JSON.stringify(safeResults)) > 40_000) {
         return send(res, 400, { error: 'Specialist results are empty or too large to save.' }, origin);
       }
-      const saved = await writeAgentRun(user.id, { goal, summary, agentResults: safeResults, approvalRequired });
+      const saved = await writeAgentRun(user.id, { clientRunId, goal, summary, agentResults: safeResults, approvalRequired });
       return send(res, 201, { saved: Boolean(saved), run: saved }, origin);
     } catch (error) {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud agent history request failed.' }, origin);
