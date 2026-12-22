@@ -191,6 +191,7 @@ async function cloudRunsRequest(method: 'GET' | 'POST', run?: GojoExecutionRun) 
       'x-gojo-user-token': userToken,
     },
     ...(method === 'POST' && run ? { body: JSON.stringify({
+      clientRunId: run.id,
       goal: run.goal,
       summary: run.summary,
       agentResults: run.agentResults,
@@ -216,7 +217,7 @@ export async function loadCloudGojoRuns(): Promise<GojoExecutionRun[]> {
   const data = await cloudRunsRequest('GET');
   if (!Array.isArray(data.runs)) return [];
   return data.runs.map((row: any) => ({
-    id: String(row.id),
+    id: String(row.client_run_id || row.id),
     createdAt: String(row.created_at),
     goal: String(row.goal || ''),
     summary: String(row.summary || ''),
