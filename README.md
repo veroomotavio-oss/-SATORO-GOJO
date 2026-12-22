@@ -15,7 +15,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 
 ## Free-first AI-agent roadmap
 
-The app now includes a provider-neutral server bridge and CEO planning endpoint. The backend must still be deployed and configured with a provider key/model before live AI requests work. We will keep the architecture free-first; AI provider usage may have a cost, and ChatGPT subscriptions do not include API usage.
+The app includes a provider-neutral server bridge, CEO planning endpoint and structured opportunity-discovery endpoint. The backend must still be deployed and configured with a provider key/model before live AI requests work. We will keep the architecture free-first; AI provider usage may have a cost, and ChatGPT subscriptions do not include API usage.
 
 Planned stages:
 1. **Foundation added:** server-side AI gateway, protected chat endpoint, CEO planning endpoint, app connection screen and specialist workstream planning.
@@ -54,7 +54,7 @@ npm run build:web
 
 The backend is in `backend/` and runs on Node.js 20+ with no third-party runtime dependencies. A Render blueprint is provided in `render.yaml`. Deploy the service, then set `GOJO_ACCESS_TOKEN`, `AI_API_KEY` and `AI_MODEL` in the hosting dashboard. `AI_BASE_URL` is optional and defaults to the OpenAI API base URL. Never commit real secrets. After deployment, set `GOJO_ACCESS_TOKEN` to a long random secret, and set `AI_API_KEY` plus `AI_MODEL` for a compatible provider. `AI_BASE_URL` is optional and defaults to the OpenAI-compatible API base URL. Never commit real secrets. In the app, save the HTTPS service URL and the matching `GOJO_ACCESS_TOKEN` in the AI Connection screen. `/health` is a public, non-secret readiness check. The authenticated `GET /api/status` endpoint verifies that the app's saved bearer token matches the server token and reports AI readiness; it does not return secrets.
 
-The `/api/chat` endpoint provides AI chat. `/api/plan` returns a structured CEO plan. `/api/execute` generates internal specialist drafts and analyses. It does not verify live facts or execute external actions.
+The `/api/chat` endpoint provides AI chat. `/api/discover` returns three structured zero-capital-first business proposals with validation steps and risks; it does not browse live sources or verify demand. `/api/plan` returns a structured CEO plan. `/api/execute` generates internal specialist drafts and analyses. It does not verify live facts or execute external actions.
 
 ## Current boundaries
 
