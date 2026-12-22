@@ -4,7 +4,8 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 
 ## Current foundation
 
-- Capture business opportunities with a target audience, customer problem and proposed solution.
+- Discover three AI-generated business opportunities at a time, prioritizing zero-capital validation; review and save an option before approving it into a project.
+- Capture and manually add business opportunities when desired.
 - Approve an opportunity to create a project and starter validation tasks.
 - Create projects and assign prioritized tasks.
 - Track open and completed work.
