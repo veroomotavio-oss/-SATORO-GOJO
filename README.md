@@ -2,30 +2,28 @@
 
 A black-and-purple business workspace for web and Android, built with Expo and React Native.
 
-## Current foundation
+## Implemented foundation
 
-- Discover three AI-generated business opportunities at a time, prioritizing zero-capital validation; review and save an option before approving it into a project.
-- Capture and manually add business opportunities when desired.
-- Approve an opportunity to create a project and starter validation tasks.
-- Create projects and assign prioritized tasks.
-- Track open and completed work.
-- Save and organize research, customer insights, decisions, finance and marketing notes.
-- Local persistence through AsyncStorage.
-- **GOJO AI Agent:** secured backend chat bridge, CEO goal planner, specialist workstream plans, risk/approval lists, and task queue handoff. The planner proposes work; it does not claim that specialist agents have executed it.
+- AI-generated, zero-capital-first opportunity proposals. Review and save an option before approving it into a project.
+- Project creation, prioritized task queues and task completion tracking.
+- Research and business notes.
+- GOJO AI chat, structured CEO planning and specialist-role draft generation.
+- Customer/lead records, a manual cashbook and an owner approval register.
+- Local workspace persistence.
+- Optional Supabase email/password accounts and cloud workspace sync for projects, tasks, opportunities, notes, customers, cashbook entries and approvals when the Supabase backend is configured.
 
-## Free-first AI-agent roadmap
+## Important capability boundaries
 
-The app includes a provider-neutral server bridge, CEO planning endpoint and structured opportunity-discovery endpoint. The backend must still be deployed and configured with a provider key/model before live AI requests work. We will keep the architecture free-first; AI provider usage may have a cost, and ChatGPT subscriptions do not include API usage.
+- Opportunity discovery currently generates AI hypotheses. It does not browse live sources, verify customer demand, confirm competitor prices or establish legal requirements.
+- Specialist execution generates internal drafts and analyses. It does not publish websites, send messages, hire people, spend money or operate external accounts.
+- The approval register records decisions; approving a record does not itself perform an external action.
+- AI chat history and specialist run history remain on the device in this version.
+- Cloud account and sync code is implemented, but it only works after the Supabase project, database schema and private server environment variables are configured.
+- A GitHub commit does not deploy the backend to Render or create an Android APK.
 
-Planned stages:
-1. **Foundation added:** server-side AI gateway, protected chat endpoint, CEO planning endpoint, app connection screen and specialist workstream planning.
-2. **Execution foundation added:** specialist roles generate internal drafts and analyses from an approved plan; the app saves up to 20 recent run outputs locally.
-3. **Deployment verification pending:** configure server secrets and verify live chat, planning and execution end to end.
-4. Persistent server-side agent runs, cross-device task assignment, activity history and approval inbox.
-5. Business CRM, offers, invoices and reporting.
-6. Official email/messaging integrations, added one at a time; payment integrations only when an appropriate provider and safeguards are ready.
+## Free-first approach
 
-External actions must use official APIs, user-granted permissions and explicit approval for sensitive operations. Payment providers process payments; the app must not store raw card details.
+The app can store and organize workspace data without a paid AI provider. Live AI requests require a provider API key and may incur provider charges; a ChatGPT subscription does not include API usage. Keep provider keys and the Supabase service-role key on the backend host, never in the app or GitHub.
 
 ## Run the project
 
@@ -41,24 +39,38 @@ Press `w` for web, or scan the Expo QR code with Expo Go for Android development
 - Web static export: `npm run build:web`
 - Android preview APK: `npm run build:android`
 
-Android cloud builds use Expo Application Services (EAS) and require an EAS account/login.
+Android cloud builds use Expo Application Services (EAS) and require a configured EAS project and account.
 
 ## Validation
 
 ```bash
 npm run typecheck
+npm run test:backend
 npm run build:web
 ```
 
+GitHub Actions runs these checks on pushes and pull requests to `main`.
+
 ## Backend deployment
 
-The backend is in `backend/` and runs on Node.js 20+ with no third-party runtime dependencies. A Render blueprint is provided in `render.yaml`. Deploy the service, then set `GOJO_ACCESS_TOKEN`, `AI_API_KEY` and `AI_MODEL` in the hosting dashboard. `AI_BASE_URL` is optional and defaults to the OpenAI API base URL. Never commit real secrets. After deployment, set `GOJO_ACCESS_TOKEN` to a long random secret, and set `AI_API_KEY` plus `AI_MODEL` for a compatible provider. `AI_BASE_URL` is optional and defaults to the OpenAI-compatible API base URL. Never commit real secrets. In the app, save the HTTPS service URL and the matching `GOJO_ACCESS_TOKEN` in the AI Connection screen. `/health` is a public, non-secret readiness check. The authenticated `GET /api/status` endpoint verifies that the app's saved bearer token matches the server token and reports AI readiness; it does not return secrets.
+The backend is in `backend/` and runs on Node.js 20+ with no third-party runtime dependencies. A Render blueprint is provided in `render.yaml`.
 
-The `/api/chat` endpoint provides AI chat. `/api/discover` returns three structured zero-capital-first business proposals with validation steps and risks; it does not browse live sources or verify demand. `/api/plan` returns a structured CEO plan. `/api/execute` generates internal specialist drafts and analyses. It does not verify live facts or execute external actions.
+Configure `GOJO_ACCESS_TOKEN`, `AI_PROVIDER`, the matching provider key and `AI_MODEL` in the Render dashboard. For cloud accounts and sync, also configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, and run `backend/supabase/schema.sql` in the Supabase SQL editor. Never commit real secrets.
 
-## Current boundaries
+In the app, save the HTTPS backend URL and matching access token in AI Connection. The public `/health` route reports non-secret configuration status; the authenticated `/api/status` route verifies the saved backend token. Use the app's live AI provider test to verify actual provider connectivity.
 
-Workspace data is stored locally on the device/browser and does not automatically sync. The backend is not deployed by a GitHub commit; hosting setup and provider credentials still require the owner. There are no independent background agents, user accounts, cloud sync, multi-user collaboration, external app integrations or payment processing yet. The current shared bearer-token approach is only suitable as an early single-owner prototype; production use needs individual accounts, per-user authorization, encrypted secret handling, audit logging and abuse controls. The shared bearer token is an MVP connection method, not production-grade per-user authentication.
+## Main backend endpoints
+
+- `POST /api/chat`: AI chat.
+- `POST /api/discover`: three structured business proposals; no live browsing or verified demand.
+- `POST /api/plan`: structured CEO plan with specialist workstreams.
+- `POST /api/execute`: internal specialist drafts and analyses only.
+- `POST /api/account/signup`, `/api/account/login` and `/api/account/refresh`: Supabase-backed account sessions.
+- `GET /api/workspace` and `POST /api/workspace`: user-scoped cloud workspace sync.
+
+## Production work still required
+
+Before public or multi-user launch, complete live deployment verification, a security review, persistent rate limiting, monitoring, backup/restore testing, account recovery review and stricter origin policy. Add official third-party integrations individually, with scoped permissions, audit logs and explicit owner approval for external communication, spending, account changes and irreversible actions. Do not store raw payment-card details.
 
 ## App identity
 
