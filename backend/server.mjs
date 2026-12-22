@@ -190,7 +190,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -305,7 +305,8 @@ const server = http.createServer(async (req, res) => {
     const body = await readJson(req);
     const planning = url.pathname === '/api/plan';
     const executing = url.pathname === '/api/execute';
-    const message = typeof (planning || executing ? body.goal : body.message) === 'string' ? (planning || executing ? body.goal : body.message).trim() : '';
+    const discovering = url.pathname === '/api/discover';
+    const message = typeof (planning || executing ? body.goal : discovering ? body.context || 'Find practical zero-capital business opportunities.' : body.message) === 'string' ? String(planning || executing ? body.goal : discovering ? body.context || 'Find practical zero-capital business opportunities.' : body.message).trim() : '';
     if (!message || message.length > 8000) {
       return send(res, 400, { error: (planning || executing ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
@@ -318,7 +319,9 @@ const server = http.createServer(async (req, res) => {
       if (!body.workstreams.length) return send(res, 400, { error: 'No valid specialist workstreams were supplied.' }, origin);
     }
     const history = !planning && !executing && Array.isArray(body.history) ? body.history.slice(-12) : [];
-    const systemPrompt = executing
+    const systemPrompt = discovering
+      ? 'You are the SATORO GOJO opportunity discovery research analyst. Generate exactly three distinct, realistic business opportunities prioritizing zero upfront capital and free-to-start validation. Tailor to the supplied market/context, but do not claim live browsing or verified current demand. For each idea include title, audience, problem, offer, startupCost (plain text estimate; explicitly state when unknown), zeroCapitalPath, validationSteps (2-4), risks (1-3), and evidenceNeeded (1-3). Avoid regulated or age-restricted products/services, deceptive tactics, spam, guaranteed income and unrealistic claims. Clearly label assumptions and what needs external verification. Output ONLY valid JSON: {"summary":"string","opportunities":[{"title":"string","audience":"string","problem":"string","idea":"string","startupCost":"string","zeroCapitalPath":"string","validationSteps":["string"],"risks":["string"],"evidenceNeeded":["string"]}]}. Do not create projects or imply execution; owner must choose an option first.'
+      : executing
       ? 'You are the SATORO GOJO AI workforce execution engine. The user has approved generating internal work products for a business goal. Produce concrete useful drafts and analyses for each supplied specialist workstream. Do not browse or claim to have verified live facts; clearly label assumptions and research questions that need real-world validation. Do not publish, send messages, contact people, access accounts, spend money, or change external systems. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","agentResults":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","deliverable":"substantial useful draft or analysis in plain text","nextTasks":["string"],"needsExternalVerification":["string"]}],"approvalRequired":["external action requiring owner approval"]}. Return one result per supplied workstream, concise but actionable. Never suggest deception, spam, or bypassing platform rules.'
       : planning
       ? 'You are the CEO planning agent for SATORO GOJO. Turn the owner goal into a realistic, low-cost plan. You coordinate exactly these specialist roles: Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent. Do not claim work has been executed. Output ONLY valid JSON, no markdown, with this shape: {"summary":"string","firstStep":"string","workstreams":[{"agent":"one of Research Agent, Website Agent, Marketing Agent, Sales Agent, Finance Agent","title":"string","objective":"string","tasks":["string"]}],"risks":["string"],"approvalRequired":["string"]}. Include 3-5 relevant workstreams, 2-4 actionable tasks per workstream, concise text, realistic free-first actions. Never suggest deception, spam, or bypassing platform rules. Any publishing, sending, account changes or spending must be listed under approvalRequired.'
@@ -347,7 +350,7 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: geminiContents,
-            generationConfig: planning || executing ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
+            generationConfig: planning || executing || discovering ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
           }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
@@ -387,7 +390,7 @@ const server = http.createServer(async (req, res) => {
           'authorization': 'Bearer ' + OPENAI_API_KEY,
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4 }),
+        body: JSON.stringify({ model: AI_MODEL, messages, temperature: planning || executing || discovering ? 0.2 : 0.4 }),
         signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
       });
     } else {
@@ -418,9 +421,17 @@ const server = http.createServer(async (req, res) => {
     if (typeof reply !== 'string' || !reply.trim()) {
       return send(res, 502, { error: 'AI provider returned an empty response.' }, origin);
     }
-    if (planning || executing) {
+    if (planning || executing || discovering) {
       try {
         const plan = extractJsonObject(reply);
+        if (discovering) {
+          if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.opportunities) || plan.opportunities.length !== 3) throw new Error('Discovery must return exactly three opportunities.');
+          const opportunities = plan.opportunities.map(x => {
+            if (!x || typeof x.title !== 'string' || typeof x.audience !== 'string' || typeof x.problem !== 'string' || typeof x.idea !== 'string' || typeof x.startupCost !== 'string' || typeof x.zeroCapitalPath !== 'string') throw new Error('Discovery opportunity is incomplete.');
+            return { title:x.title.slice(0,140), audience:x.audience.slice(0,300), problem:x.problem.slice(0,500), idea:x.idea.slice(0,900), startupCost:x.startupCost.slice(0,240), zeroCapitalPath:x.zeroCapitalPath.slice(0,700), validationSteps:Array.isArray(x.validationSteps)?x.validationSteps.filter(v=>typeof v==='string').slice(0,4).map(v=>v.slice(0,240)):[], risks:Array.isArray(x.risks)?x.risks.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[], evidenceNeeded:Array.isArray(x.evidenceNeeded)?x.evidenceNeeded.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[] };
+          });
+          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), opportunities }, model: responseModel }, origin);
+        }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
           if (!plan || typeof plan.summary !== 'string' || !Array.isArray(plan.agentResults) || plan.agentResults.length < 1 || plan.agentResults.length > 5) throw new Error('Invalid execution result.');
