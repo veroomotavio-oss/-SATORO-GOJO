@@ -4,7 +4,7 @@ import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 const money=(n:number)=>new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 export default function OperationsScreen(){
- const {customers,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
+ const {customers,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval,cloudStatus}=useWorkspace();
  const [customerName,setCustomerName]=useState(''),[contact,setContact]=useState(''),[customerNotes,setCustomerNotes]=useState('');
  const [entryTitle,setEntryTitle]=useState(''),[amount,setAmount]=useState(''),[kind,setKind]=useState<'Income'|'Expense'>('Income'),[category,setCategory]=useState('');
  const [approvalTitle,setApprovalTitle]=useState(''),[approvalDescription,setApprovalDescription]=useState('');
@@ -12,7 +12,8 @@ export default function OperationsScreen(){
  const saveCustomer=()=>{if(!customerName.trim())return;addCustomer(customerName,contact,customerNotes);setCustomerName('');setContact('');setCustomerNotes('');};
  const saveEntry=()=>{const n=Number(amount);if(!entryTitle.trim()||!Number.isFinite(n)||n<=0)return;addFinanceEntry(entryTitle,n,kind,category);setEntryTitle('');setAmount('');setCategory('');};
  const saveApproval=()=>{if(!approvalTitle.trim())return;addApproval(approvalTitle,approvalDescription);setApprovalTitle('');setApprovalDescription('');};
- return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle="A local-first CRM, cashbook and approval register. Records are saved on this device and are not synced to a cloud database yet.">
+ return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle="Manage customer relationships, recorded cash flow and actions that require owner approval.">
+  <Panel title="WORKSPACE SYNC"><Text style={{color:cloudStatus==='synced'?'#82D6A2':cloudStatus==='error'?'#F0A08E':'#D0B9FF',fontSize:10,fontWeight:'900'}}>{cloudStatus==='synced'?'CLOUD SYNCED':cloudStatus==='syncing'?'SYNC IN PROGRESS':cloudStatus==='error'?'SYNC NEEDS ATTENTION':'SAVED ON THIS DEVICE'}</Text><Text style={{color:'#A99ABF',fontSize:10,lineHeight:16,marginTop:6}}>{cloudStatus==='synced'?'Your workspace is connected to cloud storage.':cloudStatus==='syncing'?'Changes are being synchronized. Keep the app open until syncing finishes.':cloudStatus==='error'?'Cloud synchronization failed. Check your account and connection before relying on another device. Your local records remain available.':'Sign in under Account & Sync to enable cloud backup and multi-device access. Your records currently remain on this device.'}</Text></Panel>
   <Panel title={`CUSTOMER PIPELINE · ${customers.length}`}>
    <Field label="CUSTOMER / LEAD NAME" value={customerName} onChangeText={setCustomerName} placeholder="Person or business name"/>
    <Field label="CONTACT DETAIL" value={contact} onChangeText={setContact} placeholder="Email, phone or preferred contact"/>
