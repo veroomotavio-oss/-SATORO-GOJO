@@ -56,6 +56,20 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
   return data.reply.trim();
 }
 
+export type GojoDiscoveryOpportunity = { title:string; audience:string; problem:string; idea:string; startupCost:string; zeroCapitalPath:string; validationSteps:string[]; risks:string[]; evidenceNeeded:string[] };
+export type GojoDiscovery = { summary:string; opportunities:GojoDiscoveryOpportunity[] };
+
+export async function discoverGojoOpportunities(context = 'Prioritize zero-capital business ideas that can be tested online or locally in Qatar. Do not assume the owner has startup funds.'): Promise<GojoDiscovery> {
+  const { url, token } = await getBackendSettings();
+  if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
+  if (!token) throw new Error('Add your backend access token in AI Connection first.');
+  const response = await fetch(url + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+token}, body:JSON.stringify({context}) });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(getBackendError(data,'GOJO could not discover opportunities.'));
+  if (!data.discovery || !Array.isArray(data.discovery.opportunities) || data.discovery.opportunities.length !== 3) throw new Error('The discovery service returned an invalid result.');
+  return data.discovery as GojoDiscovery;
+}
+
 export type GojoWorkstream = { agent: string; title: string; objective: string; tasks: string[] };
 export type GojoPlan = { summary: string; firstStep?: string; workstreams: GojoWorkstream[]; risks: string[]; approvalRequired: string[] };
 
