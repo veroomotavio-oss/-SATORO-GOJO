@@ -1,13 +1,36 @@
 import React,{useState} from 'react';
-import {Text} from 'react-native';
+import {Text,View,ActivityIndicator} from 'react-native';
 import {useWorkspace} from '../src/workspace';
-import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
+import {discoverGojoOpportunities,GojoDiscovery} from '../src/gojo-api';
+import {Action,Empty,Item,Page,Panel,palette} from '../src/ui';
+
 export default function DiscoverScreen(){
  const {opportunities,addOpportunity,approveOpportunity}=useWorkspace();
- const [title,setTitle]=useState(''),[audience,setAudience]=useState(''),[problem,setProblem]=useState(''),[idea,setIdea]=useState('');
- const submit=()=>{if(!title.trim()||!idea.trim())return;addOpportunity({title:title.trim(),audience:audience.trim(),problem:problem.trim(),idea:idea.trim()});setTitle('');setAudience('');setProblem('');setIdea('');};
- return <Page kicker="OPPORTUNITY SCOUT" title="DISCOVERY" subtitle="Capture business ideas, define who they help, and promote promising ideas into projects.">
- <Panel title="CAPTURE AN OPPORTUNITY"><Field label="IDEA / OPPORTUNITY NAME" value={title} onChangeText={setTitle} placeholder="e.g. Local delivery service"/><Field label="WHO WOULD IT HELP?" value={audience} onChangeText={setAudience} placeholder="e.g. Small shops in my area"/><Field label="WHAT PROBLEM DOES IT SOLVE?" value={problem} onChangeText={setProblem} placeholder="Describe the customer problem" multiline/><Field label="YOUR PROPOSED SOLUTION" value={idea} onChangeText={setIdea} placeholder="Describe the product or service" multiline/><Action label="SAVE OPPORTUNITY" onPress={submit}/></Panel>
- <Panel title={`YOUR OPPORTUNITIES · ${opportunities.length}`}>{opportunities.length===0?<Empty text="No opportunities yet. Add your first idea above; it will be saved on this device."/>:opportunities.map(o=><Item key={o.id} title={o.title} detail={`Audience: ${o.audience||'Not specified'}\nProblem: ${o.problem||'Not specified'}\nSolution: ${o.idea}`} tag={o.status}><Text style={{color:'#A99ABF',fontSize:9,marginTop:8}}>Added {new Date(o.createdAt).toLocaleDateString()}</Text>{o.status==='New'?<Action label="APPROVE & CREATE PROJECT" onPress={()=>approveOpportunity(o.id)}/>:<Text style={{color:'#82D6A2',fontSize:9,fontWeight:'800',marginTop:8}}>PROJECT CREATED FROM THIS IDEA</Text>}</Item>)}</Panel>
+ const [discovery,setDiscovery]=useState<GojoDiscovery|null>(null);
+ const [loading,setLoading]=useState(false);
+ const [error,setError]=useState('');
+ const runDiscovery=async()=>{
+  setLoading(true);setError('');
+  try{const result=await discoverGojoOpportunities();setDiscovery(result);}
+  catch(e){setError(e instanceof Error?e.message:'GOJO could not complete discovery.');}
+  finally{setLoading(false);}
+ };
+ const saveOpportunity=(x:NonNullable<GojoDiscovery>['opportunities'][number])=>{
+  addOpportunity({title:x.title,audience:x.audience,problem:x.problem,idea:x.idea});
+  setDiscovery(current=>current?{...current,opportunities:current.opportunities.filter(o=>o.title!==x.title)}:null);
+ };
+ return <Page kicker="OPPORTUNITY SCOUT" title="DISCOVERY" subtitle="GOJO researches practical business directions and prepares options. Ideas are proposals, not verified market findings.">
+  <Panel title="AUTOMATIC OPPORTUNITY DISCOVERY">
+   <Text style={{color:palette.muted,fontSize:11,lineHeight:18,marginBottom:12}}>GOJO prioritizes zero-capital ideas, low-cost validation and realistic first steps. It will not ask you to invent the business idea yourself.</Text>
+   <Action label={loading?'GOJO IS RESEARCHING…':'DISCOVER 3 BUSINESS OPPORTUNITIES'} onPress={runDiscovery}/>
+   {loading?<View style={{padding:16,alignItems:'center'}}><ActivityIndicator color={palette.purple}/><Text style={{color:palette.muted,fontSize:10,marginTop:8}}>Preparing and checking the assumptions…</Text></View>:null}
+   {error?<Text style={{color:'#F0A08E',fontSize:11,lineHeight:17,marginTop:10}}>{error}</Text>:null}
+  </Panel>
+  {discovery?<Panel title="GOJO'S PROPOSED OPPORTUNITIES">
+   <Text style={{color:palette.muted,fontSize:11,lineHeight:18}}>{discovery.summary}</Text>
+   {discovery.opportunities.length===0?<Empty text="All three options have been saved."/>:discovery.opportunities.map((x,i)=><Item key={x.title} title={(i+1)+'. '+x.title} detail={'Customer: '+x.audience+'\nProblem: '+x.problem+'\nOffer: '+x.idea+'\nStartup requirements: '+x.startupCost+'\nZero-capital route: '+x.zeroCapitalPath+'\nValidation: '+x.validationSteps.join(' • ')+'\nRisks: '+x.risks.join(' • ')+'\nNeeds verification: '+x.evidenceNeeded.join(' • ')} tag="PROPOSAL"><Action label="SAVE AS OPPORTUNITY" onPress={()=>saveOpportunity(x)}/></Item>)}
+   <Text style={{color:palette.muted,fontSize:9,lineHeight:15,marginTop:10}}>No option is approved automatically. Save an option, review it, then approve it to create a project.</Text>
+  </Panel>:null}
+  <Panel title={`SAVED OPPORTUNITIES · ${opportunities.length}`}>{opportunities.length===0?<Empty text="No saved opportunities yet. Run automatic discovery above."/>:opportunities.map(o=><Item key={o.id} title={o.title} detail={`Audience: ${o.audience||'Not specified'}\nProblem: ${o.problem||'Not specified'}\nSolution: ${o.idea}`} tag={o.status}>{o.status==='New'?<Action label="APPROVE & CREATE PROJECT" onPress={()=>approveOpportunity(o.id)}/>:<Text style={{color:palette.green,fontSize:9,fontWeight:'800',marginTop:8}}>PROJECT CREATED FROM THIS IDEA</Text>}</Item>)}</Panel>
  </Page>;
 }
