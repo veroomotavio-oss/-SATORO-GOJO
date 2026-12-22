@@ -12,7 +12,8 @@ export default function OperationsScreen(){
  const saveCustomer=()=>{if(!customerName.trim())return;addCustomer(customerName,contact,customerNotes);setCustomerName('');setContact('');setCustomerNotes('');};
  const saveEntry=()=>{const n=Number(amount);if(!entryTitle.trim()||!Number.isFinite(n)||n<=0)return;addFinanceEntry(entryTitle,n,kind,category);setEntryTitle('');setAmount('');setCategory('');};
  const saveApproval=()=>{if(!approvalTitle.trim())return;addApproval(approvalTitle,approvalDescription);setApprovalTitle('');setApprovalDescription('');};
- const storageNote=cloudStatus==="synced"?"CRM, cashbook and approvals are saved locally and synced to your cloud account.":cloudStatus==="syncing"?"Your workspace is syncing. Keep the app connected until sync finishes.":cloudStatus==="error"?"Cloud sync has an issue. Your local records remain available on this device.": "Local-first CRM, cashbook and approval register. Sign in under Account & Sync to enable cross-device cloud sync.";\n return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle={storageNote}>
+ const storageNote=cloudStatus==="synced"?"CRM, cashbook and approvals are saved locally and synced to your cloud account.":cloudStatus==="syncing"?"Your workspace is syncing. Keep the app connected until sync finishes.":cloudStatus==="error"?"Cloud sync has an issue. Your local records remain available on this device.": "Local-first CRM, cashbook and approval register. Sign in under Account & Sync to enable cross-device cloud sync.";
+ return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle={storageNote}>
   <Panel title={`CUSTOMER PIPELINE · ${customers.length}`}>
    <Field label="CUSTOMER / LEAD NAME" value={customerName} onChangeText={setCustomerName} placeholder="Person or business name"/>
    <Field label="CONTACT DETAIL" value={contact} onChangeText={setContact} placeholder="Email, phone or preferred contact"/>
