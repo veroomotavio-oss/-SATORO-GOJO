@@ -74,6 +74,53 @@ function isTimeoutError(error) {
   return Boolean(error && (error.name === 'TimeoutError' || error.name === 'AbortError'));
 }
 
+const PLAN_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' },
+    firstStep: { type: 'STRING' },
+    workstreams: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          agent: { type: 'STRING', enum: ['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent'] },
+          title: { type: 'STRING' },
+          objective: { type: 'STRING' },
+          tasks: { type: 'ARRAY', items: { type: 'STRING' } },
+        },
+        required: ['agent', 'title', 'objective', 'tasks'],
+      },
+    },
+    risks: { type: 'ARRAY', items: { type: 'STRING' } },
+    approvalRequired: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: ['summary', 'firstStep', 'workstreams', 'risks', 'approvalRequired'],
+};
+
+const EXECUTION_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' },
+    agentResults: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          agent: { type: 'STRING', enum: ['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent'] },
+          title: { type: 'STRING' },
+          deliverable: { type: 'STRING' },
+          nextTasks: { type: 'ARRAY', items: { type: 'STRING' } },
+          needsExternalVerification: { type: 'ARRAY', items: { type: 'STRING' } },
+        },
+        required: ['agent', 'title', 'deliverable', 'nextTasks', 'needsExternalVerification'],
+      },
+    },
+    approvalRequired: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: ['summary', 'agentResults', 'approvalRequired'],
+};
+
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
   let lastError;
@@ -354,7 +401,13 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: geminiContents,
-            generationConfig: planning || executing ? { temperature: 0.2, responseMimeType: 'application/json' } : { temperature: 0.4 },
+            generationConfig: planning || executing
+              ? {
+                  temperature: 0.2,
+                  responseMimeType: 'application/json',
+                  responseSchema: planning ? PLAN_RESPONSE_SCHEMA : EXECUTION_RESPONSE_SCHEMA,
+                }
+              : { temperature: 0.4 },
           }),
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
