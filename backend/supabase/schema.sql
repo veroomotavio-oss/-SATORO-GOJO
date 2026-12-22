@@ -34,12 +34,21 @@ grant select, insert, update on public.gojo_workspaces to authenticated;
 create table if not exists public.gojo_agent_runs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  client_run_id text not null,
   goal text not null check (char_length(goal) between 1 and 8000),
   summary text not null check (char_length(summary) between 1 and 4000),
   agent_results jsonb not null check (jsonb_typeof(agent_results) = 'array'),
   approval_required jsonb not null default '[]'::jsonb check (jsonb_typeof(approval_required) = 'array'),
   created_at timestamptz not null default now()
 );
+
+-- Upgrade an existing table safely and give older rows stable identifiers.
+alter table public.gojo_agent_runs add column if not exists client_run_id text;
+update public.gojo_agent_runs set client_run_id = gen_random_uuid()::text where client_run_id is null;
+alter table public.gojo_agent_runs alter column client_run_id set not null;
+
+create unique index if not exists gojo_agent_runs_user_client_run_idx
+  on public.gojo_agent_runs (user_id, client_run_id);
 
 create index if not exists gojo_agent_runs_user_created_idx
   on public.gojo_agent_runs (user_id, created_at desc);
