@@ -40,6 +40,8 @@ before(async () => {
     let content;
     if (system.includes('execution engine')) {
       content = JSON.stringify({ summary: 'Execution test passed.', agentResults: [{ agent: 'Research Agent', title: 'Market notes', deliverable: 'Draft research notes.', nextTasks: ['Verify sources'], needsExternalVerification: ['Current market size'] }], approvalRequired: ['Approve any publication.'] });
+    } else if (system.includes('opportunity discovery research analyst')) {
+      content = JSON.stringify({ summary:'Three ideas prepared; assumptions require validation.', opportunities:[0,1,2].map(i=>({title:'Zero-cost service '+i,audience:'Local small businesses',problem:'Time-consuming admin',idea:'Offer a simple service',startupCost:'No upfront spend assumed; verify requirements.',zeroCapitalPath:'Pre-sell a small pilot before committing costs.',validationSteps:['Interview potential customers','Test a sample offer'],risks:['Demand is unverified'],evidenceNeeded:['Current local demand']})) });
     } else if (system.includes('CEO planning agent')) {
       content = JSON.stringify({ summary: 'Plan test passed.', firstStep: 'Validate the idea.', workstreams: [{ agent: 'Research Agent', title: 'Research demand', objective: 'Assess customer demand.', tasks: ['Identify audience', 'Compare alternatives'] }], risks: ['Assumptions need validation.'], approvalRequired: ['Approve publishing.'] });
     } else {
@@ -248,4 +250,14 @@ test('Gemini provider can be selected and verified independently of OpenAI', asy
     if (child.exitCode === null) child.kill('SIGTERM');
     if (geminiMock.listening) await new Promise(resolve => geminiMock.close(resolve));
   }
+});
+
+
+test('discovery returns exactly three structured zero-capital opportunity proposals', async () => {
+  const response = await fetch(baseUrl + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:`Bearer ${TOKEN}`}, body:JSON.stringify({context:'Qatar; zero startup capital; online first'}) });
+  const data = await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.discovery.opportunities.length,3);
+  assert.match(data.discovery.opportunities[0].zeroCapitalPath,/Pre-sell/i);
+  assert.ok(!JSON.stringify(data).includes(TOKEN));
 });
