@@ -27,8 +27,8 @@ export default function DiscoverScreen(){
  return <Page kicker="OPPORTUNITY SCOUT" title="DISCOVERY" subtitle="GOJO generates practical business hypotheses and prepares options. Live demand, competitors and prices are not checked in this stage.">
   <Panel title="AUTOMATIC OPPORTUNITY DISCOVERY">
    <Text style={{color:palette.muted,fontSize:11,lineHeight:18,marginBottom:12}}>GOJO prioritizes zero-capital ideas, low-cost validation and realistic first steps. It will not ask you to invent the business idea yourself.</Text>
-   <Action label={loading?'GOJO IS RESEARCHING…':'DISCOVER 3 BUSINESS OPPORTUNITIES'} onPress={runDiscovery}/>
-   {loading?<View style={{padding:16,alignItems:'center'}}><ActivityIndicator color={palette.purple}/><Text style={{color:palette.muted,fontSize:10,marginTop:8}}>Generating candidate options. Market evidence is not being checked live…</Text></View>:null}
+   <Action label={loading?'GOJO IS PREPARING OPTIONS…':'DISCOVER 3 BUSINESS OPPORTUNITIES'} onPress={runDiscovery}/>
+   {loading?<View style={{padding:16,alignItems:'center'}}><ActivityIndicator color={palette.purple}/><Text style={{color:palette.muted,fontSize:10,marginTop:8}}>Preparing three candidate ideas from the AI model. Live market sources and customer demand are not being checked…</Text></View>:null}
    {error?<Text style={{color:'#F0A08E',fontSize:11,lineHeight:17,marginTop:10}}>{error}</Text>:null}
   </Panel>
   {discovery?<Panel title="GOJO'S PROPOSED OPPORTUNITIES">
