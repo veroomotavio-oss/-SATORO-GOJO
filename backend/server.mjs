@@ -471,7 +471,7 @@ const server = http.createServer(async (req, res) => {
     const isTimeout = isTimeoutError(error);
     if (isTimeout) console.error('AI request timed out:', message);
     else console.error('Request failed:', message);
-    const status = message.includes('too large') ? 413 : message.includes('JSON') ? 400 : isTimeout ? 504 : 500;
+    const status = message.includes('too large') ? 413 : error instanceof SyntaxError || message.includes('JSON') ? 400 : isTimeout ? 504 : 500;
     return send(res, status, {
       error: isTimeout ? 'The AI provider took too long to respond. Please try again.' : status === 500 ? 'The server could not complete the request.' : message,
     }, origin);
