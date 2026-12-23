@@ -243,6 +243,55 @@ test('live AI provider test performs a real provider request and reports the con
 });
 
 
+test('AI gateway retries a provider timeout once', async () => {
+  const providerPort = await freePort();
+  const backendPort = await freePort();
+  let firstRequest = true;
+  const slowProvider = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    JSON.parse(raw || '{}');
+    if (firstRequest) {
+      firstRequest = false;
+      await new Promise(resolve => setTimeout(resolve, 1_200));
+    }
+    if (res.destroyed) return;
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { content: 'Recovered after provider timeout.' } }] }));
+  });
+  await new Promise(resolve => slowProvider.listen(providerPort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_PROVIDER: 'openai',
+      AI_API_KEY: 'test-provider-key',
+      OPENAI_API_KEY: '',
+      AI_MODEL: 'test-model',
+      AI_BASE_URL: 'http://127.0.0.1:' + providerPort + '/v1',
+      AI_REQUEST_TIMEOUT_MS: '1000',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  try {
+    await waitForHealth(url, child);
+    const response = await fetch(url + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({ message: 'Retry after a temporary provider timeout' }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.reply, 'Recovered after provider timeout.');
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (slowProvider.listening) await new Promise(resolve => slowProvider.close(resolve));
+  }
+});
+
 test('Gemini provider can be selected and verified independently of OpenAI', async () => {
   const providerPort = await freePort();
   const backendPort = await freePort();
