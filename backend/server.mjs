@@ -385,7 +385,7 @@ const server = http.createServer(async (req, res) => {
         throw new Error('Primary Gemini request timed out and no distinct fallback model is configured.');
       }
     } else if (AI_PROVIDER === 'openai') {
-      upstream = await fetch(AI_BASE_URL + '/chat/completions', {
+      upstream = await fetchWithRetry(() => fetch(AI_BASE_URL + '/chat/completions', {
         method: 'POST',
         headers: {
           'authorization': 'Bearer ' + OPENAI_API_KEY,
@@ -393,7 +393,7 @@ const server = http.createServer(async (req, res) => {
         },
         body: JSON.stringify({ model: AI_MODEL, messages, temperature: planning || executing || discovering ? 0.2 : 0.4 }),
         signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
-      });
+      }), 2);
     } else {
       return send(res, 503, { error: 'Unsupported AI_PROVIDER. Use gemini or openai.' }, origin);
     }
