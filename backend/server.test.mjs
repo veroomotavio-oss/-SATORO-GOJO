@@ -9,6 +9,7 @@ let backend;
 let provider;
 let baseUrl;
 let failNextProviderRequest = false;
+let dropNextProviderConnection = false;
 
 async function freePort() {
   const server = net.createServer();
@@ -37,6 +38,11 @@ before(async () => {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const payload = JSON.parse(raw || '{}');
+    if (dropNextProviderConnection) {
+      dropNextProviderConnection = false;
+      req.socket.destroy();
+      return;
+    }
     if (failNextProviderRequest) {
       failNextProviderRequest = false;
       res.writeHead(503, { 'content-type': 'application/json' });
@@ -131,6 +137,18 @@ test('OpenAI chat retries a transient provider overload once', async () => {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
     body: JSON.stringify({ message: 'Retry after temporary provider overload' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.reply, 'GOJO chat test reply.');
+});
+
+test('OpenAI chat retries a transient provider network failure once', async () => {
+  dropNextProviderConnection = true;
+  const response = await fetch(baseUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ message: 'Retry after temporary network failure' }),
   });
   const data = await response.json();
   assert.equal(response.status, 200);
