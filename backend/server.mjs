@@ -78,11 +78,18 @@ function isTimeoutError(error) {
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    lastResponse = await makeRequest();
-    if (!RETRYABLE_AI_STATUSES.has(lastResponse.status) || attempt === attempts - 1) return lastResponse;
-    const delayMs = 800;
-    console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
-    await new Promise(resolve => setTimeout(resolve, delayMs));
+    try {
+      lastResponse = await makeRequest();
+      if (!RETRYABLE_AI_STATUSES.has(lastResponse.status) || attempt === attempts - 1) return lastResponse;
+      const delayMs = 800;
+      console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    } catch (error) {
+      if (isTimeoutError(error) || attempt === attempts - 1) throw error;
+      const delayMs = 800;
+      console.warn(`AI provider network request failed; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
   }
   return lastResponse;
 }
