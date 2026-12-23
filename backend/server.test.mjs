@@ -339,6 +339,60 @@ test('Gemini provider can be selected and verified independently of OpenAI', asy
 });
 
 
+
+test('Gemini switches to its fallback model after repeated network failures', async () => {
+  const providerPort = await freePort();
+  const backendPort = await freePort();
+  let primaryAttempts = 0;
+  const geminiMock = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    JSON.parse(raw || '{}');
+    if (req.url.includes('/models/primary-model:')) {
+      primaryAttempts += 1;
+      req.socket.destroy();
+      return;
+    }
+    assert.match(req.url, /fallback-model/);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Recovered through Gemini fallback.' }] } }] }));
+  });
+  await new Promise(resolve => geminiMock.listen(providerPort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_PROVIDER: 'gemini',
+      AI_API_KEY: '',
+      OPENAI_API_KEY: '',
+      GEMINI_API_KEY: 'test-gemini-key',
+      GEMINI_BASE_URL: 'http://127.0.0.1:' + providerPort + '/v1beta',
+      AI_MODEL: 'primary-model',
+      AI_FALLBACK_MODEL: 'fallback-model',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  try {
+    await waitForHealth(url, child);
+    const response = await fetch(url + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({ message: 'Test Gemini network recovery' }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.reply, 'Recovered through Gemini fallback.');
+    assert.equal(data.model, 'fallback-model');
+    assert.equal(primaryAttempts, 2);
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (geminiMock.listening) await new Promise(resolve => geminiMock.close(resolve));
+  }
+});
+
 test('discovery returns exactly three structured zero-capital opportunity proposals', async () => {
   const response = await fetch(baseUrl + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:`Bearer ${TOKEN}`}, body:JSON.stringify({context:'Qatar; zero startup capital; online first'}) });
   const data = await response.json();
