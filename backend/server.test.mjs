@@ -8,6 +8,7 @@ const TOKEN = 'test-gojo-token';
 let backend;
 let provider;
 let baseUrl;
+let failNextProviderRequest = false;
 
 async function freePort() {
   const server = net.createServer();
@@ -36,6 +37,12 @@ before(async () => {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const payload = JSON.parse(raw || '{}');
+    if (failNextProviderRequest) {
+      failNextProviderRequest = false;
+      res.writeHead(503, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Temporary provider overload.' } }));
+      return;
+    }
     const system = payload.messages?.[0]?.content || '';
     let content;
     if (system.includes('execution engine')) {
@@ -116,6 +123,18 @@ test('chat endpoint returns the AI provider response', async () => {
   assert.equal(response.status, 200);
   assert.equal(data.reply, 'GOJO chat test reply.');
   assert.equal(data.model, 'test-model');
+});
+
+test('OpenAI chat retries a transient provider overload once', async () => {
+  failNextProviderRequest = true;
+  const response = await fetch(baseUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ message: 'Retry after temporary provider overload' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.reply, 'GOJO chat test reply.');
 });
 
 test('AI gateway caps concurrent provider requests', async () => {
