@@ -58,7 +58,8 @@ function rateAllowed(ip) {
 }
 
 const RETRYABLE_AI_STATUSES = new Set([429, 500, 502, 503, 504]);
-const AI_REQUEST_TIMEOUT_MS = Math.max(1_000, Number(process.env.AI_REQUEST_TIMEOUT_MS || 18_000));
+const configuredAiTimeout = Number(process.env.AI_REQUEST_TIMEOUT_MS);
+const AI_REQUEST_TIMEOUT_MS = Number.isFinite(configuredAiTimeout) && configuredAiTimeout > 0 ? Math.max(1_000, configuredAiTimeout) : 18_000;
 
 function extractJsonObject(raw) {
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('Empty structured response.');
