@@ -104,6 +104,17 @@ test('malformed JSON requests return HTTP 400 instead of a server error', async 
   assert.match(data.error, /JSON|Unexpected|end/i);
 });
 
+test('AI endpoint rejects oversized request bodies with HTTP 413', async () => {
+  const response = await fetch(baseUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ message: 'x'.repeat(25 * 1024) }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 413);
+  assert.match(data.error, /too large/i);
+});
+
 test('AI endpoints reject requests without a valid bearer token', async () => {
   const response = await fetch(baseUrl + '/api/chat', {
     method: 'POST', headers: { 'content-type': 'application/json' },
