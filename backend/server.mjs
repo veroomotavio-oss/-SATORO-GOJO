@@ -25,6 +25,7 @@ const MAX_CONCURRENT_AI_REQUESTS = 4;
 let activeAiRequests = 0;
 const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
+const MAX_WORKSPACE_BODY = 1_100_000;
 
 function send(res, status, data, origin = '') {
   res.writeHead(status, {
@@ -86,11 +87,11 @@ async function fetchWithRetry(makeRequest, attempts = 2) {
   return lastResponse;
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = MAX_BODY) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (Buffer.byteLength(raw) > MAX_BODY) throw new Error('Request body too large.');
+    if (Buffer.byteLength(raw) > maxBytes) throw new Error('Request body too large.');
   }
   return raw ? JSON.parse(raw) : {};
 }
@@ -283,7 +284,7 @@ const server = http.createServer(async (req, res) => {
         const record = await readWorkspace(user.id);
         return send(res, 200, { data: record?.data || null, updatedAt: record?.updated_at || null }, origin);
       }
-      const body = await readJson(req);
+      const body = await readJson(req, MAX_WORKSPACE_BODY);
       if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data) || Buffer.byteLength(JSON.stringify(body.data)) > 1_000_000) {
         return send(res, 400, { error: 'Workspace data must be a JSON object no larger than 1 MB.' }, origin);
       }
