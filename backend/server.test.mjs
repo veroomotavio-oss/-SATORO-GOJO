@@ -92,6 +92,18 @@ test('health reports configuration without exposing secrets', async () => {
   assert.equal(JSON.stringify(data).includes(TOKEN), false);
 });
 
+
+test('malformed JSON requests return HTTP 400 instead of a server error', async () => {
+  const response = await fetch(baseUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: '{"message":',
+  });
+  const data = await response.json();
+  assert.equal(response.status, 400);
+  assert.match(data.error, /JSON|Unexpected|end/i);
+});
+
 test('AI endpoints reject requests without a valid bearer token', async () => {
   const response = await fetch(baseUrl + '/api/chat', {
     method: 'POST', headers: { 'content-type': 'application/json' },
