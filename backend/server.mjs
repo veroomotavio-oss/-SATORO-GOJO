@@ -76,6 +76,10 @@ function isTimeoutError(error) {
   return Boolean(error && (error.name === 'TimeoutError' || error.name === 'AbortError'));
 }
 
+function isTransientAiError(error) {
+  return isTimeoutError(error) || error instanceof TypeError;
+}
+
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -364,16 +368,16 @@ const server = http.createServer(async (req, res) => {
           signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
         },
       );
-      let primaryTimedOut = false;
+      let primaryFailed = false;
       try {
         upstream = await fetchWithRetry(makeGeminiRequest(AI_MODEL), 2);
       } catch (error) {
-        if (!error || (error.name !== 'TimeoutError' && error.name !== 'AbortError')) throw error;
-        primaryTimedOut = true;
-        console.warn(`Primary Gemini model ${AI_MODEL} timed out; switching to fallback model.`);
+        if (!isTransientAiError(error)) throw error;
+        primaryFailed = true;
+        console.warn(`Primary Gemini model ${AI_MODEL} failed temporarily; switching to fallback model.`);
       }
 
-      const shouldFallback = primaryTimedOut || (upstream && RETRYABLE_AI_STATUSES.has(upstream.status));
+      const shouldFallback = primaryFailed || (upstream && RETRYABLE_AI_STATUSES.has(upstream.status));
       if (shouldFallback && AI_FALLBACK_MODEL && AI_FALLBACK_MODEL !== AI_MODEL) {
         console.warn(`Trying Gemini fallback model ${AI_FALLBACK_MODEL}.`);
         try {
@@ -387,10 +391,10 @@ const server = http.createServer(async (req, res) => {
           }
         } catch (error) {
           console.error(`Gemini fallback model ${AI_FALLBACK_MODEL} request failed:`, error instanceof Error ? error.message : 'Unknown error');
-          if (primaryTimedOut) throw error;
+          if (primaryFailed) throw error;
         }
-      } else if (primaryTimedOut) {
-        throw new Error('Primary Gemini request timed out and no distinct fallback model is configured.');
+      } else if (primaryFailed) {
+        throw new Error('Primary Gemini request failed and no distinct fallback model is configured.');
       }
     } else if (AI_PROVIDER === 'openai') {
       upstream = await fetchWithRetry(() => fetch(AI_BASE_URL + '/chat/completions', {
