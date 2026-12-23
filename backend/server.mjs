@@ -100,6 +100,10 @@ async function fetchWithRetry(makeRequest, attempts = 2) {
 }
 
 async function readJson(req, maxBytes = MAX_BODY) {
+  const declaredLength = Number(req.headers['content-length']);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new Error('Request body too large.');
+  }
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
