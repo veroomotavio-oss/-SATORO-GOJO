@@ -10,6 +10,7 @@ export default function DiscoverScreen(){
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const discoveryInFlight=useRef(false);
+ const savingOpportunityKeys=useRef(new Set<string>());
  const titleKey=(value:string)=>value.trim().toLocaleLowerCase();
  const runDiscovery=async()=>{
   if(discoveryInFlight.current)return;
@@ -20,9 +21,12 @@ export default function DiscoverScreen(){
   finally{discoveryInFlight.current=false;setLoading(false);}
  };
  const saveOpportunity=(x:NonNullable<GojoDiscovery>['opportunities'][number])=>{
-  const alreadySaved=opportunities.some(o=>titleKey(o.title)===titleKey(x.title));
+  const key=titleKey(x.title);
+  if(savingOpportunityKeys.current.has(key))return;
+  savingOpportunityKeys.current.add(key);
+  const alreadySaved=opportunities.some(o=>titleKey(o.title)===key);
   if(!alreadySaved)addOpportunity({title:x.title,audience:x.audience,problem:x.problem,idea:x.idea});
-  setDiscovery(current=>current?{...current,opportunities:current.opportunities.filter(o=>titleKey(o.title)!==titleKey(x.title))}:null);
+  setDiscovery(current=>current?{...current,opportunities:current.opportunities.filter(o=>titleKey(o.title)!==key)}:null);
  };
  return <Page kicker="OPPORTUNITY SCOUT" title="DISCOVERY" subtitle="GOJO generates practical business hypotheses and prepares options. Live demand, competitors and prices are not checked in this stage.">
   <Panel title="AUTOMATIC OPPORTUNITY DISCOVERY">
