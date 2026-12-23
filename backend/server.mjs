@@ -58,7 +58,7 @@ function rateAllowed(ip) {
 }
 
 const RETRYABLE_AI_STATUSES = new Set([429, 500, 502, 503, 504]);
-const AI_REQUEST_TIMEOUT_MS = 18_000;
+const AI_REQUEST_TIMEOUT_MS = Math.max(1_000, Number(process.env.AI_REQUEST_TIMEOUT_MS || 18_000));
 
 function extractJsonObject(raw) {
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('Empty structured response.');
@@ -85,9 +85,9 @@ async function fetchWithRetry(makeRequest, attempts = 2) {
       console.warn(`AI provider temporary error ${lastResponse.status}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
       await new Promise(resolve => setTimeout(resolve, delayMs));
     } catch (error) {
-      if (isTimeoutError(error) || attempt === attempts - 1) throw error;
+      if (attempt === attempts - 1) throw error;
       const delayMs = 800;
-      console.warn(`AI provider network request failed; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
+      console.warn(`AI provider request failed${isTimeoutError(error) ? ' by timeout' : ' due to a network error'}; retrying in ${delayMs}ms (attempt ${attempt + 2}/${attempts}).`);
       await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }
