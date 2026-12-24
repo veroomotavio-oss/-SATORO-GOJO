@@ -206,3 +206,12 @@ Acceptance remains **NOT DONE**.
 - The Unicode bearer-token regression test is included in the passing backend test suite.
 - No claim is made that real authenticated account/AI flows, Supabase cloud sync, two-device conflict recovery, Android APK/device behavior or external business actions have passed. The deployment smoke is limited to public backend health and web availability.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — current Render deployments inspected
+- GitHub main commit `fa645cdfa46a48ae6b401637b8e88e47d4be1934` passed validation run [51541548622](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541548622) and deployment smoke run [51541548860](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541548860).
+- Render service inspection independently confirmed the backend and web services are live on the same commit. Backend deploy ID: `dep-dcmd3ebj19hs7381rblg`; web deploy ID: `dep-dcmd3eaqpg3c739b864g`.
+- The backend direct environment-variable key listing showed AI configuration and allowed-origin keys. Render documents that this listing excludes linked environment groups, so absence from the direct listing must not be treated as proof of absence from the effective runtime. No secret values were retrieved or changed.
+- The backend and web services use automatic deploy-on-commit from `main`. No manual deployment was triggered.
+- No provider settings, access tokens, Supabase credentials or other production environment values were changed.
+- Validation and public smoke checks do not establish real authenticated AI/account flows, cloud sync, Android installation, live source research or external business execution. Acceptance remains **NOT DONE**.
