@@ -216,7 +216,7 @@ async function supabaseAccountRequest(path, payload) {
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || '';
-  if (origin && allowedOrigins.length && !allowedOrigins.includes(origin)) {
+  if (origin && !allowedOrigins.includes(origin)) {
     return send(res, 403, { error: 'Origin not allowed.' });
   }
   if (req.method === 'OPTIONS') {

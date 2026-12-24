@@ -69,7 +69,7 @@ before(async () => {
   const providerUrl = `http://127.0.0.1:${providerPort}/v1`;
   baseUrl = `http://127.0.0.1:${backendPort}`;
   backend = spawn(process.execPath, ['backend/server.mjs'], {
-    env: { ...process.env, PORT: backendPortValue, HOST: '127.0.0.1', GOJO_ACCESS_TOKEN: TOKEN, AI_API_KEY: 'test-provider-key', AI_MODEL: 'test-model', AI_BASE_URL: providerUrl },
+    env: { ...process.env, PORT: backendPortValue, HOST: '127.0.0.1', GOJO_ACCESS_TOKEN: TOKEN, AI_API_KEY: 'test-provider-key', AI_MODEL: 'test-model', AI_BASE_URL: providerUrl, ALLOWED_ORIGINS: 'https://app.example.test' },
     stdio: 'ignore',
   });
   await waitForHealth(baseUrl, backend);
@@ -92,6 +92,23 @@ test('health reports configuration without exposing secrets', async () => {
   assert.equal(JSON.stringify(data).includes(TOKEN), false);
 });
 
+
+test('CORS allows only explicitly configured browser origins', async () => {
+  const allowed = await fetch(baseUrl + '/health', { headers: { origin: 'https://app.example.test' } });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://app.example.test');
+
+  const denied = await fetch(baseUrl + '/health', { headers: { origin: 'https://untrusted.example' } });
+  const data = await denied.json();
+  assert.equal(denied.status, 403);
+  assert.match(data.error, /Origin not allowed/i);
+
+  const preflight = await fetch(baseUrl + '/api/chat', {
+    method: 'OPTIONS',
+    headers: { origin: 'https://untrusted.example', 'access-control-request-method': 'POST' },
+  });
+  assert.equal(preflight.status, 403);
+});
 
 test('malformed JSON requests return HTTP 400 instead of a server error', async () => {
   const response = await fetch(baseUrl + '/api/chat', {
