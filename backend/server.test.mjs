@@ -240,6 +240,11 @@ test('cloud workspace rejects requests without a Supabase user session', async (
 });
 
 
+test('cloud agent history requires a valid cloud user session', async () => {
+  const response = await fetch(baseUrl + '/api/runs', { headers: { authorization: `Bearer ${TOKEN}` } });
+  assert.equal(response.status, 401);
+});
+
 test('cloud session refresh requires a refresh token', async () => {
   const response = await fetch(baseUrl + '/api/account/refresh', {
     method: 'POST',
