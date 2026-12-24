@@ -91,3 +91,10 @@ The manual workflow `.github/workflows/android-apk.yml` requires a GitHub Action
 
 ## Acceptance rule
 SATORO GOJO is **not DONE** until current CI and deployments pass, live account and AI flows are verified, cloud sync is intentionally configured and tested across multiple real clients (or explicitly removed from the release scope), the Android APK is built and tested on a physical device, research limitations are accurately represented, and advertised autonomous/external capabilities are implemented or clearly scoped with security and operational checks. Never describe AI-generated ideas as verified market research or internal drafts as completed external actions.
+
+## 2026-12-24 — client network timeout hardening
+- Added a shared 45-second AbortController timeout to app-to-backend requests in `src/gojo-api.ts` (commit `c4029b65ad134187694b32accd2b70e19bd03d99`).
+- Timed-out requests now surface a clear retry message rather than remaining pending indefinitely.
+- Documented the behavior in `README.md` and `docs/AGENT_ROADMAP.md`.
+- CI and deployment verification for the latest code/documentation commits was still running or queued at the time of this status update; do not count this change as verified until the workflow results are checked.
+- This is client-side network resilience only. It does not resolve live AI provider configuration, cloud-sync acceptance, Android installation or the other release blockers.
