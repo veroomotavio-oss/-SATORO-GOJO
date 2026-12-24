@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useWorkspace } from '../src/workspace';
 import { Empty, Item, Page, Panel } from '../src/ui';
 import { summarizeModules } from '../src/module-wiring.mjs';
+import { releaseReadiness } from '../src/release-readiness.mjs';
 
 export default function ModulesScreen() {
   const ws = useWorkspace();
@@ -9,8 +10,16 @@ export default function ModulesScreen() {
     () => summarizeModules(ws.moduleRecords, { approvals: ws.approvals, tasks: ws.tasks }),
     [ws.moduleRecords, ws.approvals, ws.tasks],
   );
+  const readiness = useMemo(
+    () => releaseReadiness({ moduleRecords: ws.moduleRecords, workspace: { approvals: ws.approvals, tasks: ws.tasks }, checks: { supabaseCloudConfigured: ws.cloudStatus === 'synced' } }),
+    [ws.moduleRecords, ws.approvals, ws.tasks, ws.cloudStatus],
+  );
   return (
     <Page kicker="SATORO MODULES" title="Modules" subtitle="CRM, finance, marketing, supply, workforce and operations wired into one real-data view. Status NOT DONE until verified end to end.">
+      <Panel title="RELEASE READINESS">
+        <Item title={'Status: ' + readiness.status.replace('_', ' ')} detail={readiness.missingGates.length ? 'Missing gates: ' + readiness.missingGates.join(', ') + '. DONE only when every gate is verified true.' : 'All gates verified.'} tag={readiness.canMerge ? 'CAN MERGE' : 'NOT DONE'} />
+        {readiness.ownerActions.map((a) => <Item key={a.id} title={a.label} detail="Owner basic action required. No secret is ever sent in chat." tag="OWNER" />)}
+      </Panel>
       <Panel title="NEXT ACTIONS">
         {summary.nextActions.length
           ? summary.nextActions.map((a) => <Item key={a.kind + a.label} title={a.label} detail="Owner basic yes/no only where approval is required. No external action is executed from this screen." tag={a.urgent ? 'URGENT' : 'NEXT'} />)
