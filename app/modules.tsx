@@ -4,6 +4,7 @@ import { Empty, Item, Page, Panel } from '../src/ui';
 import { summarizeModules } from '../src/module-wiring.mjs';
 import { releaseReadiness } from '../src/release-readiness.mjs';
 import { briefingReport } from '../src/owner-batch.mjs';
+import { megaSummary, platformBudget } from '../src/mega-batch.mjs';
 
 export default function ModulesScreen() {
   const ws = useWorkspace();
@@ -43,6 +44,10 @@ export default function ModulesScreen() {
         {summary.modules.map((m) => (
           <Item key={m.id} title={m.label} detail={'Slice ' + m.slice + ' · ' + m.count + ' records' + (m.hasData ? ' · ' + Object.entries(m.byStatus).map(([k, v]) => k + ': ' + v).join(', ') : ' · empty, add records to activate')} tag={m.hasData ? 'HAS DATA' : 'EMPTY'} />
         ))}
+      </Panel>
+      <Panel title="MEGA BATCH GUARDS">
+        <Item title={"Guards: " + megaSummary().modules + " modules"} detail="Idempotency, validation, deposit split, calendar, follow-up, compliance, reorder, invoice aging, CRM dedupe, permissions, offline queue, fraud/cost guards. Pure logic only; nothing sent, posted or spent." tag="NOT DONE" />
+        <Item title="Platform limits today" detail={"DM remaining " + platformBudget({}).dmRemaining + " · follows remaining " + platformBudget({}).followsRemaining + " (observed limits, no bypass)"} tag="LIMITS" />
       </Panel>
       <Panel title="ASSISTANT">
         <Item title={summary.assistant.name} detail={'Alert voice: ' + summary.assistant.alertVoiceLabel + '. Wake word and real phone call are not claimed until device/service tested.'} tag="IDENTITY" />
