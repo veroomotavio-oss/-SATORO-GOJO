@@ -1,6 +1,6 @@
 # SATORO GOJO
 
-A black-and-purple business workspace for web and Android, built with Expo and React Native.
+A clean white-and-black business workspace for web and Android, built with Expo and React Native.
 
 ## Implemented foundation
 

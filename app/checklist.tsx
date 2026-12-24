@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { useWorkspace } from '../src/workspace';
 import { Action, Empty, Field, Item, Page, Panel } from '../src/ui';
 import { computeBusinessMetrics, detectSignals } from '../src/analytics.mjs';
 import { listIntegrations } from '../src/integrations.mjs';
 import { exportWorkspace, validateWorkspaceExport } from '../src/security-backup.mjs';
+import { detectCapabilities } from '../src/capabilities.mjs';
 
 const SLICES = [
   '1 Verification', '2 Discovery evidence', '3 Business/website/store builder',
@@ -25,6 +26,7 @@ export default function ChecklistScreen() {
   const findings = useMemo(() => detectSignals({ metrics }), [metrics]);
   const integrations = listIntegrations(ws.moduleRecords.integrationConnections || []);
   const pending = ws.approvals.filter((a) => a.status === 'Pending');
+  const capabilities = detectCapabilities({ platform: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web' });
   const completedTasks = ws.tasks.filter((t) => t.done).length;
 
   const makeExport = () => {
@@ -61,6 +63,9 @@ export default function ChecklistScreen() {
       </Panel>
       <Panel title="OFFICIAL INTEGRATIONS">
         {integrations.map((i) => <Item key={i.id} title={i.label} detail={'Official route: ' + i.officialRoute + '. Never shown connected without verified official connection.'} tag={String(i.status).toUpperCase()} />)}
+      </Panel>
+      <Panel title="VOICE / ALARM / PORTAL CAPABILITIES">
+        {capabilities.map((c) => <Item key={c.id} title={c.label} detail={(c.nextOwnerAction || c.label_detail) + ' Delivery is not claimed until device-tested.'} tag={c.state.replace(/_/g, ' ').toUpperCase()} />)}
       </Panel>
       <Panel title="EXPORT / BACKUP">
         <Text style={{ color: '#5D5D5D', fontSize: 11, lineHeight: 17, marginBottom: 10 }}>Owner-controlled export of your workspace JSON with checksum validation. Import/restore stays owner-confirmed; nothing is auto-overwritten.</Text>
