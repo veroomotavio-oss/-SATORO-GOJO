@@ -12,8 +12,8 @@
     "build:android": "eas build --platform android --profile preview",
     "backend:start": "node backend/server.mjs",
     "worker:once": "node backend/worker.mjs --once",
-    "test:backend": "node --test backend/server.test.mjs backend/worker.test.mjs",
-    "test": "node --test backend/server.test.mjs backend/worker.test.mjs src/*.test.mjs"
+    "test:backend": "node --test backend/server.test.mjs backend/worker.test.mjs backend/meta.test.mjs",
+    "test": "node --test backend/server.test.mjs backend/worker.test.mjs backend/meta.test.mjs src/*.test.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
