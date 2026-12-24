@@ -149,3 +149,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - This verifies the repository validation suite and deployed backend/web smoke checks for the latest code. It does not prove real authenticated AI usage, production cloud sync, an Android APK/device install, or external business operations.
 - The latest response-body timeout and incomplete-success-response safeguards are included in this verified checkpoint. Earlier entries below that describe these changes as pending are superseded by this entry.
 - Acceptance remains **NOT DONE**. Open real-world gates remain tracked in issues #14, #15, #16 and #23, plus the operational/security roadmap.
+
+
+## 2026-12-24 — AI Connection success-state validation hardening
+- Code commit: `837deb0335e88805b8eb4b8d4ba6effa26d73830`.
+- The backend connection test now requires the authenticated status response to explicitly confirm `authenticated: true` before showing the authenticated connection as successful.
+- The AI provider test now requires `ok: true` and non-empty provider/model identifiers in addition to a successful HTTP status before showing a live AI test as passed.
+- The connection test resets its reachability state for each attempt and uses request-local health-check state so an earlier attempt cannot contaminate the current result.
+- CI and deployment verification are pending for this code change. Do not treat it as verified until the latest-main workflows pass.
+- Acceptance remains **NOT DONE**.
