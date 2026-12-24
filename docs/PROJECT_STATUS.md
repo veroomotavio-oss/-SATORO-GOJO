@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest verified main checkpoint: `02590b9fd7a833ebbb99eca38769ff3f3f3a59db`. Validation run `51537454393` and deployment smoke run `51537454479` both passed on this exact commit. This supersedes the older checkpoint references below; see the latest verification entry for the exact scope.
+- Latest verified code checkpoint: `69ecf6d60da7419c92ce9357b12c4a2c6f7aa415`. Validation run `51539145146` and deployment smoke run `51539145150` both passed on this exact commit. The subsequent documentation-only commit records this evidence; see the latest verification entry.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -157,4 +157,15 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - The AI provider test now requires `ok: true` and non-empty provider/model identifiers in addition to a successful HTTP status before showing a live AI test as passed.
 - The connection test resets its reachability state for each attempt and uses request-local health-check state so an earlier attempt cannot contaminate the current result.
 - CI and deployment verification are pending for this code change. Do not treat it as verified until the latest-main workflows pass.
+- Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — AI Connection success-state validation verified
+- Code checkpoint: `837deb0335e88805b8eb4b8d4ba6effa26d73830`; latest verified main checkpoint including its status/verification documentation: `69ecf6d60da7419c92ce9357b12c4a2c6f7aa415`.
+- Validation workflow [51539145146](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51539145146) passed on the exact code checkpoint.
+- Deployment smoke workflow [51539145150](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51539145150) passed on the same exact code checkpoint.
+- Confirmed successful backend syntax check, full backend test suite, TypeScript typecheck and Expo web export; public backend health and web application smoke checks passed.
+- The connection screen now requires explicit `authenticated: true` before confirming authenticated status and requires `ok: true` plus non-empty provider/model identifiers before confirming a live AI provider test.
+- The connection screen resets reachability state for each test and uses request-local health state to avoid stale state from earlier attempts.
+- These checks verify code and deployment smoke only. They do not replace real account sign-in, a real authenticated AI call from the app, cloud multi-device acceptance or Android device testing.
 - Acceptance remains **NOT DONE**.
