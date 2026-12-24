@@ -98,3 +98,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Documented the behavior in `README.md` and `docs/AGENT_ROADMAP.md`.
 - CI and deployment verification for the latest code/documentation commits was still running or queued at the time of this status update; do not count this change as verified until the workflow results are checked.
 - This is client-side network resilience only. It does not resolve live AI provider configuration, cloud-sync acceptance, Android installation or the other release blockers.
+
+
+## 2026-12-24 — verified client-timeout checkpoint
+- Latest main commit at this checkpoint: `a554ecadc7da8b20b336044b058698098cfd216e`.
+- Client timeout implementation commit: `c4029b65ad134187694b32accd2b70e19bd03d99`; README, roadmap and status/log documentation commits are included in the latest main history.
+- Validation run [51536665112](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51536665112) passed on the exact latest main commit. The job completed dependency installation, backend syntax check, all backend tests, TypeScript typecheck and Expo web export successfully.
+- Public deployment smoke run [51536665144](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51536665144) passed on the same exact commit. Backend health and web application availability checks both completed successfully.
+- The 45-second client request timeout is now covered by the passing project validation workflow at this commit. There is not yet a dedicated isolated unit test for the frontend timeout helper.
+- These checks do not close live authenticated AI/account acceptance, production cloud sync, two-device conflict acceptance, Android APK/device testing, live research-provider setup, autonomous workers/integrations or production security/operations gates. Status remains **NOT DONE**.
