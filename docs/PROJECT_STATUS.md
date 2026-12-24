@@ -57,6 +57,7 @@ Post-migration checks confirmed:
 - Home dashboard now distinguishes local-only storage, syncing, confirmed cloud sync, sync errors and unresolved conflicts instead of showing a generic green ready indicator.
 - Cloud account form now validates email format and the minimum eight-character signup password before making a network request.
 - Account & Sync setup copy now accurately explains that the Supabase database and security migrations already exist, while backend cloud sync remains disabled until the three server-only Supabase environment variables are configured.
+- Home dashboard now includes manual recorded income, recorded expenses and net recorded cashbook totals. It explicitly labels the net figure as not verified business profit and does not invent a currency symbol.
 - GitHub validation workflow, public deployment smoke workflow and manual Android APK artifact workflow.
 
 ## Important capability and cost boundaries
@@ -69,7 +70,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** re-check validation and deployment smoke for latest code commit `034282e5bddf2e99100545d65b8dd06a6d698f20`; previous checkpoint checks passed, but newer dashboard and account setup messaging changes have been added.
+1. **Current CI and deployment:** re-check validation and deployment smoke for latest code commit `1161ad1ea264a60eac3dedbd67ca8c567c98be71`; previous checkpoint checks passed, but newer dashboard and account setup messaging changes have been added.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
