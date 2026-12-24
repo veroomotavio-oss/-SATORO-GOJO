@@ -16,22 +16,17 @@ create policy "Owners can read their GOJO workspace"
   to authenticated
   using ((select auth.uid()) = user_id);
 
+-- Workspace writes must go through the revision-checked backend RPC. Keep
+-- authenticated users read-only at the table level so direct PostgREST writes
+-- cannot bypass the optimistic concurrency guard.
 drop policy if exists "Owners can insert their GOJO workspace" on public.gojo_workspaces;
-create policy "Owners can insert their GOJO workspace"
-  on public.gojo_workspaces for insert
-  to authenticated
-  with check ((select auth.uid()) = user_id);
-
 drop policy if exists "Owners can update their GOJO workspace" on public.gojo_workspaces;
-create policy "Owners can update their GOJO workspace"
-  on public.gojo_workspaces for update
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
 
 revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
-grant select, insert, update on public.gojo_workspaces to authenticated, service_role;
-grant usage, select on sequence public.gojo_workspaces_id_seq to authenticated, service_role;
+grant select on public.gojo_workspaces to authenticated;
+grant select, insert, update on public.gojo_workspaces to service_role;
+revoke all on sequence public.gojo_workspaces_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.gojo_workspaces_id_seq to service_role;
 
 
 -- Optimistic concurrency guard: every cloud workspace write must match the
