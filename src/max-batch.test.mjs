@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as m from './max-batch.mjs';
+test('discovery',()=>{assert.equal(m.discoveryScore({zeroCapital:true,evidenceCount:3,demandSignal:true}).verified,true);assert.equal(m.discoveryScore({}).label,'hypothesis_only');});
+test('website demo labelled not publishable',()=>{const w=m.websiteSpec({name:'X',type:'restaurant'});assert.ok(w.sections.includes('menu'));assert.equal(w.publishable,false);});
+test('workforce no external',()=>{assert.equal(m.workforcePlan('grow').length,5);assert.equal(m.workforcePlan('g')[0].externalAction,false);});
+test('followups/invoices',()=>{assert.equal(m.followUpsDue([{id:1,nextFollowUp:'2026-12-24',stage:'replied'}],'2026-12-24').length,1);assert.equal(m.invoiceAging([{amount:100,dueDate:'2026-01-01'}],'2026-12-24').overdue,100);});
+test('calendar/reorder/funnel',()=>{assert.equal(m.contentCalendar(7).length,21);assert.equal(m.reorderAlerts([{id:1,stock:1,reorderAt:2}]).length,1);assert.equal(m.funnel({views:100,leads:10,clients:1}).leadRate,0.1);});
+test('integrations/security/android',()=>{assert.equal(m.integrationReadiness([{name:'wa'}])[0].canExecute,false);assert.equal(m.securityChecklist({}).complete,false);assert.equal(m.androidReadiness({}).ready,false);});
+test('triage/portal/handoff',()=>{assert.equal(m.emailTriage([{id:1,subject:'deposit'}])[0].priority,'high');assert.equal(m.portalView({}).canSeeOthers,false);assert.equal(m.humanHandoff(0.2).handoff,true);});
+test('summary NOT_DONE',()=>{assert.equal(m.maxBatchSummary().status,'NOT_DONE');});

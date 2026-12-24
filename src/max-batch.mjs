@@ -1,0 +1,24 @@
+// SATORO GOJO maximum code-only batch. Pure logic, no external execution claims.
+const arr=v=>Array.isArray(v)?v:[]; const num=v=>Number.isFinite(Number(v))?Number(v):0;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+export function discoveryScore(o={}){let s=0; if(o.zeroCapital)s+=30; if(o.evidenceCount>=3)s+=25; else if(o.evidenceCount>=1)s+=10; if(o.demandSignal)s+=20; if(o.fastToTest)s+=15; if(o.regulated)s-=40; if(o.needsStock)s-=15; return {score:clamp(s,0,100),verified:o.evidenceCount>=3&&!!o.demandSignal,label:o.evidenceCount>=3?'evidence_backed':'hypothesis_only'};}
+export function websiteSpec(b={}){const sections=['hero','services','booking','contact']; if(b.type==='restaurant')sections.splice(2,0,'menu'); if(b.type==='shop')sections.splice(2,0,'catalogue'); return {business:b.name||'Unnamed',sections,demoLabel:'DEMO CONCEPT by Orvanta — not official',publishable:false,needsOwnerApproval:true,fakeReviews:false};}
+export function workforcePlan(goal='',roles=['Research','Website','Marketing','Sales','Finance']){return arr(roles).map((role,i)=>({id:`job-${i+1}`,role,goal:String(goal).slice(0,200),status:'queued',externalAction:false,needsApprovalForExternal:true}));}
+export function followUpsDue(leads=[],today=''){return arr(leads).filter(l=>l&&l.nextFollowUp&&l.nextFollowUp<=today&&!['client','lost'].includes(l.stage)).map(l=>({id:l.id,stage:l.stage,nextFollowUp:l.nextFollowUp}));}
+export function invoiceAging(invoices=[],today=''){const out={current:0,overdue:0,paid:0}; for(const i of arr(invoices)){const a=Math.max(0,num(i.amount)); if(i.status==='paid')out.paid+=a; else if(i.dueDate&&i.dueDate<today)out.overdue+=a; else out.current+=a;} return out;}
+export function contentCalendar(days=7,angles=['replies','website','clips']){const out=[]; for(let d=1;d<=clamp(num(days)||7,1,30);d++)for(let s=1;s<=3;s++)out.push({day:d,slot:s,angle:angles[(d+s)%angles.length],cta:'DM DEMO',posted:false}); return out;}
+export function reorderAlerts(items=[]){return arr(items).filter(i=>num(i.stock)<=num(i.reorderAt)).map(i=>({id:i.id,stock:num(i.stock),reorderAt:num(i.reorderAt),needsApprovalToBuy:true}));}
+export function funnel(events={}){const views=num(events.views),leads=num(events.leads),clients=num(events.clients); return {views,leads,clients,leadRate:views?+(leads/views).toFixed(4):null,clientRate:leads?+(clients/leads).toFixed(4):null};}
+export function slaCheck(jobs=[],now=Date.now()){return arr(jobs).map(j=>({id:j.id,overdue:!!j.deadline&&new Date(j.deadline).getTime()<now&&j.status!=='completed'}));}
+export function integrationReadiness(list=[]){return arr(list).map(i=>({name:i.name,status:i.connected&&i.tested?'connected_verified':'not_connected',canExecute:!!(i.connected&&i.tested&&i.ownerApproved)}));}
+export function securityChecklist(s={}){const items={secretsBackendOnly:!!s.secretsBackendOnly,rlsEnabled:!!s.rlsEnabled,backupTested:!!s.backupTested,rateLimit:!!s.rateLimit,auditLog:!!s.auditLog}; return {items,passed:Object.values(items).filter(Boolean).length,total:5,complete:Object.values(items).every(Boolean)};}
+export function androidReadiness(a={}){const missing=[]; if(!a.expoToken)missing.push('expo_token'); if(!a.apkBuilt)missing.push('apk_build'); if(!a.deviceTested)missing.push('tecno_device_test'); if(!a.smallScreenChecked)missing.push('small_screen'); return {ready:missing.length===0,missing};}
+export function reminderPlan(items=[]){return arr(items).filter(i=>i&&i.at).map(i=>({title:String(i.title||'Reminder').slice(0,80),at:i.at,alarm:true,realPhoneCall:false}));}
+export function emailTriage(emails=[]){return arr(emails).map(e=>({id:e.id,priority:/pay|deposit|urgent|invoice/i.test(e.subject||'')?'high':/price|demo|book/i.test(e.subject||'')?'medium':'low',autoReply:false}));}
+export function fileManifest(files=[]){return {count:arr(files).length,totalBytes:arr(files).reduce((s,f)=>s+Math.max(0,num(f.bytes)),0),includesSecrets:false};}
+export function businessSwitcher(businesses=[],activeId){const list=arr(businesses); return {active:list.find(b=>b.id===activeId)||list[0]||null,count:list.length};}
+export function portalView(client={}){return {name:client.name||'Client',status:client.status||'new',invoiceTotal:Math.max(0,num(client.invoiceTotal)),canSeeOthers:false};}
+export function legalReminders(){return ['consent before messaging','data deletion on request','no guaranteed income claims','client approves prices/claims','keep payment proofs'];}
+export function accessibilityChecklist(){return ['labels on controls','touch targets >=44px','contrast checked','small-screen layout','text scaling tested'];}
+export function humanHandoff(confidence=0){return {handoff:num(confidence)<0.7,reason:num(confidence)<0.7?'low_confidence':'confident'};}
+export function maxBatchSummary(){return {modules:20,externalActionsExecuted:false,integrationsConnected:false,status:'NOT_DONE'};}
