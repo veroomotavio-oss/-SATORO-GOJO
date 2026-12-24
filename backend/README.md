@@ -2,6 +2,10 @@
 
 A Node.js 20+ HTTP server for the SATORO GOJO app. It uses Node's built-in modules and has no third-party runtime dependencies.
 
+## Response security headers
+
+Every JSON response and successful CORS preflight includes baseline browser hardening headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy` disabling camera, microphone and geolocation. These headers are defense-in-depth and do not replace a full application security review.
+
 ## Run locally
 
 ```bash
