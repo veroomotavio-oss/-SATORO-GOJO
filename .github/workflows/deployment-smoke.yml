@@ -27,12 +27,21 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 36); do
-            body="$(curl --silent --fail --max-time 10 "$BACKEND_URL/health" 2>/dev/null || true)"
-            if [ -n "$body" ] && printf '%s' "$body" | jq -e --arg expected "$EXPECTED_COMMIT" '.ok == true and .service == "satoro-gojo-backend" and .commit == $expected and .aiConfigured == true and .authenticationConfigured == true and .cloudConfigured == true' >/dev/null 2>&1; then
+            response_file="$(mktemp)"
+            status="$(curl --silent --location --output "$response_file" --write-out '%{http_code}' --max-time 15 "$BACKEND_URL/health" 2>/dev/null || true)"
+            body="$(cat "$response_file" 2>/dev/null || true)"
+            rm -f "$response_file"
+            if [ "$status" = "200" ] && printf '%s' "$body" | jq -e --arg expected "$EXPECTED_COMMIT" '.ok == true and .service == "satoro-gojo-backend" and .commit == $expected' >/dev/null 2>&1; then
+              if ! printf '%s' "$body" | jq -e '.aiConfigured == true and .authenticationConfigured == true and .cloudConfigured == true' >/dev/null 2>&1; then
+                echo "Backend is on the expected commit but a required provider/auth/cloud setting is false:"
+                printf '%s' "$body" | jq '{aiConfigured,authenticationConfigured,cloudConfigured,aiProvider,aiModel}'
+                exit 1
+              fi
               echo "Backend health reports the expected commit and AI, authentication and cloud configuration."
               exit 0
             fi
-            echo "Backend not ready yet (attempt $attempt/36); retrying in 10 seconds."
+            echo "Backend readiness mismatch (attempt $attempt/36): HTTP $status"
+            if [ -n "$body" ]; then printf '%s' "$body" | jq '{ok,service,commit,aiConfigured,authenticationConfigured,cloudConfigured}' 2>/dev/null || echo "Response was not JSON."; fi
             sleep 10
           done
           echo "Backend health check did not pass before timeout." >&2
