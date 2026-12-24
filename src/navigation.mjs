@@ -3,6 +3,7 @@ export const SECTIONS=[
  {route:'/discover',label:'Discover',keywords:'opportunities research ideas'},
  {route:'/build',label:'Build',keywords:'website store business create'},
  {route:'/operations',label:'Business',keywords:'operations tasks projects'},
+ {route:'/business',label:'Businesses',keywords:'multi business briefing finance crm marketing workforce switcher'},
  {route:'/workforce',label:'Workforce',keywords:'agents team workers'},
  {route:'/agent',label:'AI Chat',keywords:'gojo chat assistant'},
  {route:'/connection',label:'AI Connection',keywords:'backend token provider settings'},

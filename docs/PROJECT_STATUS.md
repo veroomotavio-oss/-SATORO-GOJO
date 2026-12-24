@@ -72,3 +72,9 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
 ## Product completeness audit
 - A source-backed feature gap register is maintained in [docs/MISSING_FEATURE_AUDIT.md](./MISSING_FEATURE_AUDIT.md). It distinguishes current local/draft capabilities from real integrated business operations and defines a phased acceptance sequence.
 - The audit confirms the app is a foundation, not yet the complete closed-loop business operating system. Product status remains **NOT DONE**.
+
+## 2026-12-24 — vision audit + Batch A wiring (NOT DONE)
+- Vision gap audit merged (PR #31, merge `de0cc4e`): logic layer broad but domain modules were not wired into screens/API; plan batches A–F in `docs/VISION_GAP_AUDIT_2026-12-24.md`.
+- Since the stale blocker list above: live login, Gemini AI test, two-session cloud sync, background worker green tick, and Expo token (items 1–7, 11, 14, 16) were verified by owner on 2026-12-24. Meta (8) and WhatsApp (9) skipped by owner; payment details/test (10), APK (12), TECNO KI5q test (13) and Brave decision (15) remain open.
+- Batch A wires finance/CRM/marketing/workforce/supply/analytics into a scoped daily briefing (`src/briefing.mjs`), a Businesses screen with switcher + tagged record creation, Home briefing metrics, and authenticated `POST /api/briefing`. See `docs/BATCH_A_WIRING.md`.
+- Acceptance status remains **NOT DONE** until batches B–F, APK/device test and security gates are verified.
