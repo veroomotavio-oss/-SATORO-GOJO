@@ -16,11 +16,22 @@ const KEY = 'satoro-gojo-workspace-v1';
 const WorkspaceContext = createContext<Store | null>(null);
 const getRemoteRecords = <T extends { id: string }>(remote: unknown): T[] =>
  Array.isArray(remote) ? remote.filter((item): item is T => Boolean(item && typeof item.id === 'string')) : [];
+const stableJson = (value: unknown): string => {
+ const normalize = (input: unknown): unknown => {
+  if (Array.isArray(input)) return input.map(normalize);
+  if (input && typeof input === 'object') {
+   const record = input as Record<string, unknown>;
+   return Object.fromEntries(Object.keys(record).sort().map(key => [key, normalize(record[key])]));
+  }
+  return input;
+ };
+ return JSON.stringify(normalize(value));
+};
 const hasRecordConflicts = <T extends { id: string }>(local: T[], remote: unknown): boolean => {
  const remoteById = new Map(getRemoteRecords<T>(remote).map(item => [item.id, item]));
  return (Array.isArray(local) ? local : []).some(item => {
   const remoteItem = remoteById.get(item.id);
-  return Boolean(remoteItem && JSON.stringify(item) !== JSON.stringify(remoteItem));
+  return Boolean(remoteItem && stableJson(item) !== stableJson(remoteItem));
  });
 };
 const mergeRecords = <T extends { id: string }>(local: T[], remote: unknown): T[] => {
