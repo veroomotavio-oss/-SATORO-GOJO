@@ -5,8 +5,8 @@ import { WorkspaceProvider } from '../src/workspace';
 export default function RootLayout() {
   return (
     <WorkspaceProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#080612' } }} />
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }} />
     </WorkspaceProvider>
   );
 }
