@@ -34,7 +34,7 @@ export default function DiscoverScreen() {
     if (savingOpportunityKeys.current.has(key)) return;
     savingOpportunityKeys.current.add(key);
     const alreadySaved = opportunities.some(o => titleKey(o.title) === key);
-    if (!alreadySaved) addOpportunity({ title: x.title, audience: x.audience, problem: x.problem, idea: x.idea });
+    if (!alreadySaved) addOpportunity({ title: x.title, audience: x.audience, problem: x.problem, idea: x.idea, research: x.research });
     setDiscovery(current => current ? { ...current, opportunities: current.opportunities.filter(o => titleKey(o.title) !== key) } : null);
   };
 
@@ -123,9 +123,22 @@ export default function DiscoverScreen() {
           <Item
             key={o.id}
             title={o.title}
-            detail={`Audience: ${o.audience || 'Not specified'}\nProblem: ${o.problem || 'Not specified'}\nSolution: ${o.idea}`}
+            detail={`Audience: ${o.audience || 'Not specified'}\nProblem: ${o.problem || 'Not specified'}\nSolution: ${o.idea}\nResearch: ${o.research?.note || 'No source research was saved.'}\nSource leads: ${o.research?.sources.length || 0}\nResearch retrieved: ${o.research?.retrievedAt || 'Not available'}`}
             tag={o.status}
           >
+            {o.research?.sources.map((source, index) => (
+              <Text
+                key={source.url + index}
+                onPress={() => {
+                  if (source.url.startsWith('https://')) {
+                    void Linking.openURL(source.url).catch(() => setError('Could not open that source link.'));
+                  }
+                }}
+                style={{ color: palette.purple, fontSize: 10, lineHeight: 16, marginTop: 7, textDecorationLine: 'underline' }}
+              >
+                {source.publisher} — {source.title}{source.pageAge ? ' · ' + source.pageAge : ''}
+              </Text>
+            ))}
             {o.status === 'New' ? (
               <Action label="APPROVE & CREATE PROJECT" onPress={() => approveOpportunity(o.id)} />
             ) : (
