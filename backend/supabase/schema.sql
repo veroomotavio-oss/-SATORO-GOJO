@@ -83,6 +83,7 @@ $gojo$;
 
 revoke all on function public.gojo_save_workspace(uuid, jsonb, bigint) from public, anon, authenticated;
 grant execute on function public.gojo_save_workspace(uuid, jsonb, bigint) to service_role;
+notify pgrst, 'reload schema';
 
  
 -- Durable, owner-scoped history for specialist work products.
