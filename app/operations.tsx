@@ -4,7 +4,7 @@ import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 const money=(n:number)=>new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 export default function OperationsScreen(){
- const {cloudStatus,cloudConflict,resolveCloudConflict,customers,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
+ const {cloudStatus,cloudConflict,resolveCloudConflict,customers,projects,tasks,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
  const [customerName,setCustomerName]=useState(''),[contact,setContact]=useState(''),[customerNotes,setCustomerNotes]=useState('');
  const [entryTitle,setEntryTitle]=useState(''),[amount,setAmount]=useState(''),[kind,setKind]=useState<'Income'|'Expense'>('Income'),[category,setCategory]=useState('');
  const [approvalTitle,setApprovalTitle]=useState(''),[approvalDescription,setApprovalDescription]=useState('');
