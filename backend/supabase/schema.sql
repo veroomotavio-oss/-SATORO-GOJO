@@ -4,7 +4,8 @@ create table if not exists public.gojo_workspaces (
   user_id uuid not null unique references auth.users(id) on delete cascade,
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
-  revision bigint not null default 1 check (revision > 0),
+  revision bigint not null default 1,
+  constraint gojo_workspaces_revision_positive check (revision > 0),
   constraint gojo_workspaces_data_is_object check (jsonb_typeof(data) = 'object')
 );
 
@@ -25,7 +26,7 @@ drop policy if exists "Owners can update their GOJO workspace" on public.gojo_wo
 revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
 grant select on public.gojo_workspaces to authenticated;
 grant select, insert, update on public.gojo_workspaces to service_role;
-revoke all on sequence public.gojo_workspaces_id_seq from public, anon, authenticated;
+revoke all on sequence public.gojo_workspaces_id_seq from public, anon, authenticated, service_role;
 grant usage, select on sequence public.gojo_workspaces_id_seq to service_role;
 
 
@@ -33,6 +34,20 @@ grant usage, select on sequence public.gojo_workspaces_id_seq to service_role;
 -- revision last read by that device. A stale writer updates zero rows.
 alter table public.gojo_workspaces
   add column if not exists revision bigint not null default 1;
+
+do $gojo$
+begin
+  if not exists (
+    select 1
+      from pg_constraint
+     where conname = 'gojo_workspaces_revision_positive'
+       and conrelid = 'public.gojo_workspaces'::regclass
+  ) then
+    alter table public.gojo_workspaces
+      add constraint gojo_workspaces_revision_positive check (revision > 0);
+  end if;
+end;
+$gojo$;
 
 create or replace function public.gojo_save_workspace(
   p_user_id uuid,
