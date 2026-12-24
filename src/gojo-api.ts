@@ -14,15 +14,26 @@ const CLIENT_REQUEST_TIMEOUT_MS = 45_000;
 export async function fetchGojoWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CLIENT_REQUEST_TIMEOUT_MS);
+  const timeoutError = () => new Error('The request timed out. Check your connection and try again.');
+  const clearRequestTimeout = () => clearTimeout(timeout);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    const readJson = response.json.bind(response);
+    response.json = async () => {
+      try {
+        return await readJson();
+      } catch (error) {
+        if (controller.signal.aborted) throw timeoutError();
+        throw error;
+      } finally {
+        clearRequestTimeout();
+      }
+    };
+    return response;
   } catch (error) {
-    if (controller.signal.aborted) {
-      throw new Error('The request timed out. Check your connection and try again.');
-    }
+    clearRequestTimeout();
+    if (controller.signal.aborted) throw timeoutError();
     throw error;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
