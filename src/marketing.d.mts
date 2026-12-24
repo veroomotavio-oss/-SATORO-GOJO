@@ -1,0 +1,12 @@
+export const CHANNELS: string[]; export const CONTENT_TYPES: string[]; export const CONTENT_STATUSES: string[]; export const CAMPAIGN_STATUSES: string[];
+export function createStrategy(input?: Record<string, any>): Record<string, any>;
+export function createCampaign(input?: Record<string, any>): Record<string, any>;
+export function transitionCampaign(campaign: Record<string, any>, status: string, opts?: { approval?: Record<string, any> | null; at?: string }): Record<string, any>;
+export function createContentItem(input?: Record<string, any>): Record<string, any>;
+export function channelStatus(channel: string, config?: Record<string, any> | null): Record<string, any>;
+export function publishGate(item: Record<string, any>, opts?: { approval?: Record<string, any> | null; channel?: Record<string, any> | null }): { allowed: boolean; reasons: string[] };
+export function transitionContent(item: Record<string, any>, status: string, opts?: Record<string, any>): Record<string, any>;
+export function contentCalendar(items: Record<string, any>[], opts?: { from?: string; to?: string; businessId?: string }): { scheduled: Record<string, any>[]; undatedDrafts: Record<string, any>[] };
+export function recordPerformance(input?: Record<string, any>): Record<string, any>;
+export function campaignPerformance(campaign: Record<string, any>, records: Record<string, any>[]): Record<string, any>;
+export function costVsResults(campaigns: Record<string, any>[], records: Record<string, any>[]): Record<string, any>[];
