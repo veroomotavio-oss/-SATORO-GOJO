@@ -8,7 +8,7 @@ Last verified: 2026-12-24
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
-- Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
+- Earlier code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
 - Latest code/documentation checkpoint `5eccc632e82de2307ae06c0c6f774f618e307ae5` passed validation run `51532518111` (backend syntax, all backend tests, TypeScript typecheck and web export) and deployment smoke run `51532518109` (exact-commit backend health and web-root checks). Both Render services report this commit live. This checkpoint includes the dashboard cloud/local status indicator, cashbook income/expense/net-recorded metrics, account form validation and accurate Supabase setup messaging.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
