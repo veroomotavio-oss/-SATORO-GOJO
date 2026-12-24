@@ -1,10 +1,10 @@
 import React,{useMemo,useState} from 'react';
-import {Text,View} from 'react-native';
+import {Alert,Text,View} from 'react-native';
 import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 const money=(n:number)=>new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 export default function OperationsScreen(){
- const {cloudStatus,customers,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
+ const {cloudStatus,cloudConflict,resolveCloudConflict,customers,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
  const [customerName,setCustomerName]=useState(''),[contact,setContact]=useState(''),[customerNotes,setCustomerNotes]=useState('');
  const [entryTitle,setEntryTitle]=useState(''),[amount,setAmount]=useState(''),[kind,setKind]=useState<'Income'|'Expense'>('Income'),[category,setCategory]=useState('');
  const [approvalTitle,setApprovalTitle]=useState(''),[approvalDescription,setApprovalDescription]=useState('');
@@ -12,8 +12,31 @@ export default function OperationsScreen(){
  const saveCustomer=()=>{if(!customerName.trim())return;addCustomer(customerName,contact,customerNotes);setCustomerName('');setContact('');setCustomerNotes('');};
  const saveEntry=()=>{const n=Number(amount);if(!entryTitle.trim()||!Number.isFinite(n)||n<=0)return;addFinanceEntry(entryTitle,n,kind,category);setEntryTitle('');setAmount('');setCategory('');};
  const saveApproval=()=>{if(!approvalTitle.trim())return;addApproval(approvalTitle,approvalDescription);setApprovalTitle('');setApprovalDescription('');};
+ const countRecords=(value:unknown)=>Array.isArray(value)?value.length:0;
+ const remote=cloudConflict?.remote||{};
+ const localSummary=`${customers.length} customers · ${projects.length} projects · ${tasks.length} tasks · ${financeEntries.length} cashbook entries`;
+ const remoteSummary=`${countRecords(remote.customers)} customers · ${countRecords(remote.projects)} projects · ${countRecords(remote.tasks)} tasks · ${countRecords(remote.financeEntries)} cashbook entries`;
+ const confirmConflictResolution=(strategy:'keep_local'|'use_cloud')=>{
+  const keepingLocal=strategy==='keep_local';
+  Alert.alert(
+   keepingLocal?'Replace the cloud copy?':'Replace this device copy?',
+   (keepingLocal?'The cloud workspace will be replaced with this device’s current records.':'This device’s current records will be replaced with the cloud workspace.')+' Both snapshots will first be archived on this device. Do not clear app storage until you have reviewed the archive.',
+   [{text:'Cancel',style:'cancel'},{text:keepingLocal?'Replace cloud copy':'Use cloud copy',style:'destructive',onPress:()=>{void resolveCloudConflict(strategy).catch(error=>Alert.alert('Conflict remains unresolved',error instanceof Error?error.message:'Could not resolve the workspace conflict.'));}}]
+  );
+ };
  const storageNote=cloudStatus==="synced"?"CRM, cashbook and approvals are saved locally and synced to your cloud account.":cloudStatus==="syncing"?"Your workspace is syncing. Keep the app connected until sync finishes.":cloudStatus==="conflict"?"Cloud sync found conflicting edits to the same record. Automatic writes are paused; this device's local copy and the cloud copy are preserved separately. Do not sign out, uninstall or clear storage until both copies have been reviewed and reconciled.":cloudStatus==="error"?"Cloud sync has an issue. Your local records remain available on this device.": "Local-first CRM, cashbook and approval register. Sign in under Account & Sync to enable cross-device cloud sync.";
  return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle={storageNote}>
+  {cloudStatus==='conflict'&&cloudConflict?<Panel title="WORKSPACE CONFLICT REVIEW">
+   <Text style={{color:'#F0C18D',fontSize:11,lineHeight:17,marginBottom:10}}>Two versions of this workspace differ. Cloud writes are paused. Review the record counts, then choose which copy should become current. Both snapshots are archived locally before either copy is replaced.</Text>
+   <Text style={{color:'#E8E1F2',fontSize:10,lineHeight:16}}>THIS DEVICE: {localSummary}</Text>
+   <Text style={{color:'#E8E1F2',fontSize:10,lineHeight:16,marginTop:5}}>CLOUD COPY: {remoteSummary}</Text>
+   <Text style={{color:'#9A91AD',fontSize:9,marginTop:7}}>Detected {new Date(cloudConflict.detectedAt).toLocaleString()} · Cloud revision {cloudConflict.remoteRevision}</Text>
+   <View style={{gap:8,marginTop:12}}>
+    <Action label="KEEP THIS DEVICE'S COPY" onPress={()=>confirmConflictResolution('keep_local')}/>
+    <Action label="USE THE CLOUD COPY" secondary onPress={()=>confirmConflictResolution('use_cloud')}/>
+   </View>
+   <Text style={{color:'#9A91AD',fontSize:9,lineHeight:14,marginTop:10}}>The local recovery archive is stored on this device. Do not uninstall the app or clear storage until the copies are reconciled and the archive has been reviewed.</Text>
+  </Panel>:null}
   <Panel title={`CUSTOMER PIPELINE · ${customers.length}`}>
    <Field label="CUSTOMER / LEAD NAME" value={customerName} onChangeText={setCustomerName} placeholder="Person or business name"/>
    <Field label="CONTACT DETAIL" value={contact} onChangeText={setContact} placeholder="Email, phone or preferred contact"/>
