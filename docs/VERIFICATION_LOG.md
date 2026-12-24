@@ -215,3 +215,15 @@ Acceptance remains **NOT DONE**.
 - The backend and web services use automatic deploy-on-commit from `main`. No manual deployment was triggered.
 - No provider settings, access tokens, Supabase credentials or other production environment values were changed.
 - Validation and public smoke checks do not establish real authenticated AI/account flows, cloud sync, Android installation, live source research or external business execution. Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — exact latest-main CI and Render deployment verification
+- Verified `main` at `34a36d25b09a5f67b1b584c43c8f3f2fcc505e29`.
+- Validation run [51541982319](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541982319) completed successfully on that exact commit. Dependency installation, `node --check backend/server.mjs`, `node --test backend/server.test.mjs`, `npm run typecheck` and `npm run build:web` all passed.
+- Deployment smoke run [51541982096](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541982096) completed successfully on the same commit; backend health and web application checks passed.
+- Render independently confirmed backend deployment `dep-dcmd4m4kuhkc73cav4ng` and web deployment `dep-dcmd4m37ep3c73egdqug` are both `live` on the exact commit.
+- The validation job reported success for all configured steps. The smoke workflow covers public health and web availability only; it is not evidence of authenticated account/AI flows, cloud multi-device behavior, live research, Android installation or external business execution.
+- Repository issue search found four open acceptance issues (#14, #15, #16 and #23) and no open pull requests.
+- Updated `docs/PROJECT_STATUS.md` to correct stale checkpoint references and clarify that Render's direct environment-variable listing excludes linked groups, so effective cloud configuration must be verified rather than inferred.
+- No secrets, environment values, provider settings, paid services or production data were changed.
+- Acceptance decision: **NOT DONE**. Remaining gates are listed in the project status document and tracked issues.
