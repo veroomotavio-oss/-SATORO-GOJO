@@ -163,7 +163,9 @@ test('AI endpoints reject requests without a valid bearer token', async () => {
 });
 
 test('authentication rejects incorrect tokens of matching, different and Unicode byte lengths', async () => {
-  const sameCharacterLengthDifferentBytes = '😀' + 'x'.repeat(TOKEN.length - 2);
+  // HTTP header values are ByteStrings, so use a Latin-1 character that
+  // expands to multiple UTF-8 bytes instead of a surrogate-pair emoji.
+  const sameCharacterLengthDifferentBytes = 'é' + 'x'.repeat(TOKEN.length - 1);
   assert.equal(sameCharacterLengthDifferentBytes.length, TOKEN.length);
   assert.notEqual(Buffer.byteLength(sameCharacterLengthDifferentBytes), Buffer.byteLength(TOKEN));
   for (const supplied of ['x'.repeat(TOKEN.length), 'short', sameCharacterLengthDifferentBytes]) {
