@@ -33,12 +33,31 @@ Cloud workspace saves now use optimistic concurrency control. Each device reads 
 - Older app versions that omit `expectedRevision` will receive HTTP 400 for cloud workspace saves. Update clients together with the backend.
 - Never copy Supabase service-role keys or other secrets into this repository.
 
-## Verification record
+## Live migration record
+
+The connected SATORO GOJO Supabase project has these migrations applied:
+- `20261224061318_revoke_direct_workspace_client_writes`
+- `20261224061817_add_revision_guarded_workspace_rpc`
+
+The second migration was applied as an additive change after read-only inspection confirmed the workspace table had zero rows. It adds the positive revision column/check and the service-role-only `gojo_save_workspace` RPC; it does not delete or rewrite workspace JSON. The exact SQL is committed under `backend/supabase/migrations/`.
+
+Post-migration verification confirmed:
+- `revision` is NOT NULL with a default and a positive-value constraint.
+- Authenticated users retain SELECT but have no INSERT/UPDATE or sequence USAGE.
+- `service_role` retains the required table and sequence privileges.
+- The RPC is executable only by `service_role`, is SECURITY INVOKER, and has an empty search_path.
+- The live workspace table still contains zero rows.
+- Supabase security, performance and health checks complete; only an informational unused-index finding remains.
+
+A full database backup was not created through the connected tooling. The workspace table had zero rows at the time of migration, and the schema definition is preserved in this repository. For any future production schema change involving existing user data, take and verify a current backup first.
+
+## Automated verification
 
 The backend regression test added with this change uses a mocked Supabase service to verify:
 - A stale revision is rejected with HTTP 409.
 - The stale request leaves the existing cloud record unchanged.
 - A current revision succeeds and increments the revision.
 - Replaying the old revision is rejected.
+- Two concurrent writes using the same revision produce one success and one conflict.
 
-The SQL migration and real Supabase concurrency behavior still require execution and verification in the owner's Supabase project before this feature can be called production-ready.
+Mocked tests do not replace a real two-device concurrency, offline recovery and cross-user isolation test against the deployed app and migrated database.
