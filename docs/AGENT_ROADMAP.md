@@ -1,42 +1,46 @@
 # GOJO AI Agent — implementation roadmap
 
 ## Product rule
-Free-first until revenue. Keep the app usable without a paid AI key. Do not put provider secrets in the Expo client.
+Free-first until revenue. Keep local workspace features usable without a paid AI key. Never put provider or Supabase service-role secrets in the Expo client.
 
-## Stage 1 — Agent foundation (current commit)
-- Agent workspace screen.
-- Task intake connected to the existing local project/task store.
-- Explicit provider disconnected state; no fake AI replies or claimed autonomous actions.
+## Stage 1 — Agent foundation (implemented)
+- GOJO workspace, chat and task intake.
+- Structured CEO planning with specialist workstreams.
+- Local-first project, task and opportunity storage.
 
-## Stage 2 — Secure AI gateway
-- Add a small server-side API with provider-neutral adapter interface.
-- Keep keys in server environment variables.
-- Add usage limits, error handling and cost visibility.
-- Start with a genuinely free/local option where feasible; compare current free tiers before selecting a provider.
+## Stage 2 — Secure AI gateway (implemented in code; live service verification remains deployment-dependent)
+- Server-side OpenAI and Gemini provider adapters.
+- Backend-held credentials, request limits and bounded retries for transient provider failures.
+- Structured response validation for plans, discovery and specialist deliverables.
+- Live provider availability and usage costs still depend on the owner's provider account and backend configuration.
 
-## Stage 3 — Opportunity discovery
-- Generate three zero-capital-first proposals with assumptions, validation steps and risks.
-- Keep proposals separate from approved projects; owner approval is required before creating a project.
-- Current limitation: model-generated options are not live market research and must not be presented as verified demand.
+## Stage 3 — Opportunity discovery (implemented with clear limits)
+- Generate three zero-capital-first business proposals with validation steps, assumptions and risks.
+- Save an option into the opportunity workflow; owner approval is required before creating a project.
+- These are AI-generated hypotheses, not live market research, verified customer demand or guaranteed income.
 
-## Stage 4 — Verified market research
-- Add approved live research sources and citations before calling an opportunity researched or validated.
-- Compare local market requirements and platform restrictions; never present model-generated estimates as verified facts.
+## Stage 4 — Cloud workspace and agent history (implemented; deployment verification remains)
+- Supabase account sign-in and refresh foundation.
+- Owner-scoped cloud workspace with Row Level Security.
+- Local-first specialist run history with optional owner-scoped cloud sync.
+- First sync merges remote and local-only records rather than replacing the local workspace.
+- Chat history remains device-local. Production multi-device conflict resolution and operational monitoring still need further hardening.
 
-## Stage 5 — Business operations
-- Customer/contact records, offers, project pipeline, invoices and basic reporting.
-- Cloud database and authentication before multi-device or multi-user use.
+## Stage 5 — Business operations (partially implemented)
+- Customer and lead records, task queues, cashbook entries and an owner approval register.
+- Dashboard metrics for projects, opportunities, open tasks, customers and pending approvals.
+- Invoices, payment processing, automated bookkeeping and verified financial reporting are not implemented.
 
-## Stage 6 — Integrations and execution
-- Official provider integrations only.
-- Email and messaging drafts first; sending requires user approval.
-- Payment links/invoices via a payment processor; never store card details.
-- Audit log, permissions, rate limits and spending caps.
+## Stage 6 — Integrations and execution (not yet complete)
+- Add official provider integrations with scoped permissions.
+- Prepare website, email and messaging drafts before any external action.
+- External publishing, messaging, account changes and spending require explicit owner approval.
+- Add audit logging, persistent rate limits, monitoring, backups and recovery procedures.
 
-## Stage 7 — Controlled autonomy
-- User-configurable permissions.
-- Read-only, prepare-for-approval and approved-automation modes.
+## Stage 7 — Controlled autonomy (not yet complete)
+- User-configurable read-only, prepare-for-approval and approved-automation modes.
+- No claim of independent background work until a real scheduler, worker, monitoring and recovery path are implemented.
 - Confirm before external communication, purchases, financial transfers, account changes or irreversible actions.
 
 ## Acceptance rule
-A capability is marked complete only after it is implemented, tested against its real service and its limits are documented.
+A capability is complete only after it is implemented, tested against its real service, deployed where required and its limitations are documented.
