@@ -53,3 +53,29 @@
 
 ### Acceptance decision
 **NOT DONE.** CI and public deployment smoke checks pass, but live account/AI, cloud-sync, Android-device and product/security acceptance gates remain open. Do not change this decision without fresh evidence.
+
+## 2026-12-24 — latest-main CI and deployment smoke confirmation
+
+### Repository and CI
+- Verified latest main commit 7a3188b90e4430c023c4d2d8f9649627615c6796.
+- Validation workflow run 51534769936 completed successfully on that exact commit.
+- Backend syntax check passed.
+- All 31 backend tests passed (31 passed, 0 failed, 0 skipped).
+- TypeScript typecheck passed.
+- Expo web export passed and injected the exact commit marker.
+- Export produced 12 static routes, including dashboard, agent, build, account, discovery, workforce, connection, operations, intelligence and project detail.
+
+### Deployment smoke
+- Deployment smoke workflow run 51534770052 completed successfully on the same exact commit.
+- Both smoke steps passed: backend health and web application availability.
+- This is deployment-smoke evidence only; it does not prove authenticated account workflows, a successful live model response, cloud sync, or a physical Android install.
+
+### Current limitations retained
+- Live AI provider/model configuration still needs review and a successful authenticated client request (issue #23).
+- Production cloud sync remains disabled pending secure backend Supabase configuration and real two-device acceptance (issue #14).
+- Live source research remains hypothesis-only until a provider is deliberately configured and original sources are reviewed (issue #15).
+- No EAS APK build or physical Android device test has been verified (issue #16).
+- Durable background workers, external integrations, operational monitoring, distributed rate limiting, backup/restore drills and independent security review remain incomplete.
+
+### Acceptance decision
+**NOT DONE.** The latest main CI and deployment smoke checks pass, but they do not close the real-service, multi-device, Android or product/security acceptance gates.
