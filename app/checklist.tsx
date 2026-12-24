@@ -6,6 +6,7 @@ import { computeBusinessMetrics, detectSignals } from '../src/analytics.mjs';
 import { listIntegrations } from '../src/integrations.mjs';
 import { exportWorkspace, validateWorkspaceExport } from '../src/security-backup.mjs';
 import { detectCapabilities } from '../src/capabilities.mjs';
+import { HARDENING_STATUS, validateWorkspacePayload } from '../src/hardening.mjs';
 
 const SLICES = [
   '1 Verification', '2 Discovery evidence', '3 Business/website/store builder',
@@ -28,6 +29,11 @@ export default function ChecklistScreen() {
   const pending = ws.approvals.filter((a) => a.status === 'Pending');
   const capabilities = detectCapabilities({ platform: Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web' });
   const completedTasks = ws.tasks.filter((t) => t.done).length;
+  const schemaCheck = validateWorkspacePayload({
+    opportunities: ws.opportunities, projects: ws.projects, tasks: ws.tasks,
+    notes: ws.notes, customers: ws.customers, financeEntries: ws.financeEntries,
+    approvals: ws.approvals, moduleRecords: ws.moduleRecords,
+  });
 
   const makeExport = () => {
     const envelope = exportWorkspace({
@@ -55,6 +61,11 @@ export default function ChecklistScreen() {
       </Panel>
       <Panel title="SLICES 1–14">
         {SLICES.map((s) => <Item key={s} title={s} detail="Logic + tests in repo. See docs/SLICE_01_VERIFICATION.md and slice docs for verified vs incomplete." tag="IN PROGRESS" />)}
+      </Panel>
+      <Panel title="REVIEW-BLOCKER HARDENING">
+        <Item title="Workspace schema" detail={schemaCheck.ok ? 'Current workspace passes schema validation (collections, record shapes, size limits).' : 'Schema problems: ' + schemaCheck.errors.join('; ')} tag={schemaCheck.ok ? 'VALID' : 'INVALID'} />
+        {HARDENING_STATUS.implemented.map((s) => <Item key={s} title={s} detail="Implemented in src/hardening.mjs with tests. Server-side enforcement still required where noted." tag="CODE + TESTS" />)}
+        {HARDENING_STATUS.stillBlocked.map((s) => <Item key={s} title={s} detail="Blocked on owner/server action. Not claimed done." tag="BLOCKED" />)}
       </Panel>
       <Panel title="MODULE RECORDS (PERSISTED + SYNCED)">
         {Object.keys(ws.moduleRecords).length
