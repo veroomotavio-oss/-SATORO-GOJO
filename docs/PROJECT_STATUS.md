@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest project-status documentation commit: `24742cfa60e236f3bddacc7fbae5f5e398c8c6d5` (includes PR #13 and the tracked release blockers).
+- Latest project-status baseline before this update: `197715b2fdb23226049747462f0cda00aad5784e` (includes PR #13 and tracked release blockers).
 - PR #13 (baseline browser security headers) is merged. README now documents the new API response protections.
 - GitHub Actions run `51513982369` for PR #13 completed successfully. Backend syntax check, backend test suite, TypeScript typecheck and web export build all passed.
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
@@ -13,11 +13,11 @@ Last verified: 2026-12-24
 - Open release-blocking issue: #16, EAS Android build and physical-device release verification. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16
 
 ## Render deployment checkpoint
-- Web service: https://satoro-gojo-web.onrender.com — previously reported live for commit `cf6a5f6`.
-- Backend service: https://satoro-gojo-backend.onrender.com — previously reported live for commit `cf6a5f6`.
+- Web service: https://satoro-gojo-web.onrender.com — Render confirms deployment `dep-dcmafi66927c738esplg` is **live** for commit `197715b2fdb23226049747462f0cda00aad5784e`.
+- Backend service: https://satoro-gojo-backend.onrender.com — Render confirms deployment `dep-dcmafgchlgvc738blfh0` is **live** for commit `197715b2fdb23226049747462f0cda00aad5784e`.
 - Both services were configured to deploy from `main`; backend health check path is `/health`.
-- **Deployment freshness is unverified:** PR #13 and the follow-up documentation commits are on `main`, but a Render deployment of the latest commit has not been confirmed.
-- **Live HTTP verification remains outstanding:** a live request to `/health` and the web root could not be completed from the verification environment because external DNS resolution was unavailable. Confirm from an internet-connected client.
+- **Deployment freshness is verified:** both Render services are live on the latest observed `main` commit `197715b2fdb23226049747462f0cda00aad5784e`. Backend service health-check path is configured as `/health`.
+- **Direct external HTTP smoke verification remains outstanding:** the web fetch environment could not open the public Render URLs. Render reports both deployments live, but this does not replace testing `/health`, authenticated `/api/status`, live AI, and browser loading from a real client.
 - Backend environment-variable names previously observed included `AI_API_KEY`, `AI_BASE_URL`, `AI_FALLBACK_MODEL`, `AI_MODEL`, `AI_PROVIDER` and `ALLOWED_ORIGINS`. Secret values must never be copied into repository files. Linked environment groups may supply additional values; verify active configuration through authenticated app tests.
 - Authentication and Supabase configuration, account signup/login/refresh, workspace sync and run history still require live end-to-end verification.
 
