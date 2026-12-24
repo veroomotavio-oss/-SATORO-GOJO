@@ -159,3 +159,12 @@ Acceptance remains **NOT DONE**.
 - The connection attempt resets reachability state and uses a local health-check flag to avoid stale state from previous attempts.
 - Real authenticated account flows, actual model requests from the app, cloud sync and Android physical-device acceptance remain unverified.
 - Acceptance decision: **NOT DONE**.
+
+
+## 2026-12-24 — bearer-token Unicode byte-length regression coverage (pending)
+- Backend implementation commit: `4ecd42f79ffa518ba897c7aca8dc0ad61e4be7b8`.
+- Regression-test commit: `c0ce11fd3b91682c33bfcbe5d365a6db34fbaeda`.
+- Authentication now builds UTF-8 buffers for both supplied and expected bearer tokens, compares byte lengths, then uses `timingSafeEqual`. This avoids a possible `RangeError` when equal JavaScript string lengths produce different UTF-8 byte lengths.
+- Added a backend regression test asserting such a malformed Unicode token is rejected with HTTP 401.
+- Latest-main automated validation and deployment smoke are pending; no pass is claimed for these changes yet.
+- Acceptance remains **NOT DONE**.
