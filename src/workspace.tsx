@@ -6,16 +6,16 @@ import { getSecureItem } from './secure-storage';
 import { getDeletedNoteIds, hasDeleteEditConflict, mergeNotes } from './workspace-merge.mjs';
 
 export type Opportunity = { id: string; title: string; audience: string; problem: string; idea: string; status: 'New' | 'Approved' | 'Archived'; createdAt: string; research?: { status: 'sources_found' | 'no_sources' | 'not_configured' | 'unavailable'; provider: string | null; retrievedAt: string; query: string; note: string; sources: Array<{ title: string; url: string; publisher: string; excerpt: string; pageAge: string | null; retrievedAt: string }> } };
-export type Project = { id: string; name: string; description: string; status: 'Planning' | 'Active' | 'Complete'; createdAt: string; opportunityId?: string };
+export type Project = { id: string; name: string; description: string; status: 'Planning' | 'Active' | 'Complete'; createdAt: string; opportunityId?: string; businessId?: string };
 export type Task = { id: string; title: string; projectId: string; priority: 'Low' | 'Medium' | 'High'; done: boolean; createdAt: string };
-export type Customer = { id: string; name: string; contact: string; notes: string; stage: 'Lead' | 'Customer' | 'Archived'; createdAt: string };
-export type FinanceEntry = { id: string; title: string; amount: number; kind: 'Income' | 'Expense'; category: string; createdAt: string };
-export type ApprovalRequest = { id: string; title: string; description: string; status: 'Pending' | 'Approved' | 'Rejected'; createdAt: string; decidedAt?: string };
+export type Customer = { id: string; name: string; contact: string; notes: string; stage: 'Lead' | 'Customer' | 'Archived'; createdAt: string; businessId?: string };
+export type FinanceEntry = { id: string; title: string; amount: number; kind: 'Income' | 'Expense'; category: string; createdAt: string; businessId?: string };
+export type ApprovalRequest = { id: string; title: string; description: string; status: 'Pending' | 'Approved' | 'Rejected'; createdAt: string; decidedAt?: string; businessId?: string };
 export type ModuleRecord = { id: string; [key: string]: unknown };
 export type ModuleRecords = Record<string, ModuleRecord[]>;
 export type Note = { id: string; title: string; body: string; category: string; createdAt: string };
 type CloudConflict = { remote: Record<string, unknown>; remoteRevision: number; detectedAt: string };
-type Store = { ready: boolean; cloudStatus: 'local' | 'syncing' | 'synced' | 'error' | 'conflict'; cloudConflict: CloudConflict | null; resolveCloudConflict: (strategy: 'keep_local' | 'use_cloud') => Promise<void>; opportunities: Opportunity[]; projects: Project[]; tasks: Task[]; notes: Note[]; customers: Customer[]; financeEntries: FinanceEntry[]; approvals: ApprovalRequest[]; moduleRecords: ModuleRecords; addModuleRecord: (collection: string, record: ModuleRecord) => void; updateModuleRecord: (collection: string, record: ModuleRecord) => void; addCustomer: (name: string, contact: string, notes: string) => void; updateCustomerStage: (id: string, stage: Customer['stage']) => void; addFinanceEntry: (title: string, amount: number, kind: FinanceEntry['kind'], category: string) => void; addApproval: (title: string, description: string) => void; decideApproval: (id: string, status: 'Approved' | 'Rejected') => void; addOpportunity: (x: Omit<Opportunity,'id'|'status'|'createdAt'>) => void; approveOpportunity: (id: string) => void; addProject: (name: string, description: string) => void; addTask: (title: string, projectId: string, priority: Task['priority']) => void; toggleTask: (id: string) => void; addNote: (title: string, body: string, category: string) => void; deleteNote: (id: string) => void };
+type Store = { ready: boolean; cloudStatus: 'local' | 'syncing' | 'synced' | 'error' | 'conflict'; cloudConflict: CloudConflict | null; resolveCloudConflict: (strategy: 'keep_local' | 'use_cloud') => Promise<void>; opportunities: Opportunity[]; projects: Project[]; tasks: Task[]; notes: Note[]; customers: Customer[]; financeEntries: FinanceEntry[]; approvals: ApprovalRequest[]; moduleRecords: ModuleRecords; addModuleRecord: (collection: string, record: ModuleRecord) => void; updateModuleRecord: (collection: string, record: ModuleRecord) => void; activeBusinessId: string; setActiveBusinessId: (id: string) => void; addCustomer: (name: string, contact: string, notes: string, businessId?: string) => void; updateCustomerStage: (id: string, stage: Customer['stage']) => void; addFinanceEntry: (title: string, amount: number, kind: FinanceEntry['kind'], category: string, businessId?: string) => void; addApproval: (title: string, description: string, businessId?: string) => void; decideApproval: (id: string, status: 'Approved' | 'Rejected') => void; addOpportunity: (x: Omit<Opportunity,'id'|'status'|'createdAt'>) => void; approveOpportunity: (id: string) => void; addProject: (name: string, description: string, businessId?: string) => void; addTask: (title: string, projectId: string, priority: Task['priority']) => void; toggleTask: (id: string) => void; addNote: (title: string, body: string, category: string) => void; deleteNote: (id: string) => void };
 const KEY = 'satoro-gojo-workspace-v1';
 const CONFLICT_BACKUP_KEY = 'satoro-gojo-workspace-conflict-backups-v1';
 const WorkspaceContext = createContext<Store | null>(null);
@@ -56,6 +56,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
  const [financeEntries,setFinanceEntries]=useState<FinanceEntry[]>([]);
  const [approvals,setApprovals]=useState<ApprovalRequest[]>([]);
  const [moduleRecords,setModuleRecords]=useState<ModuleRecords>({});
+ const [activeBusinessId,setActiveBusinessId]=useState<string>('all');
  const [ready,setReady]=useState(false);
  const [cloudToken,setCloudToken]=useState<string|null>(null);
  const [cloudStatus,setCloudStatus]=useState<'local'|'syncing'|'synced'|'error'|'conflict'>('local');
@@ -130,22 +131,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   setCloudStatus('synced');
  };
  const value=useMemo<Store>(()=>({
-  ready,cloudStatus,cloudConflict,resolveCloudConflict,opportunities,projects,tasks,notes,customers,financeEntries,approvals,moduleRecords,
+  ready,cloudStatus,cloudConflict,resolveCloudConflict,opportunities,projects,tasks,notes,customers,financeEntries,approvals,moduleRecords,activeBusinessId,setActiveBusinessId,
   addModuleRecord:(collection,record)=>setModuleRecords(v=>({...v,[collection]:[record,...(v[collection]||[]).filter(r=>r.id!==record.id)]})),
   updateModuleRecord:(collection,record)=>setModuleRecords(v=>({...v,[collection]:(v[collection]||[]).map(r=>r.id===record.id?record:r)})),
-  addCustomer:(name,contact,notes)=>setCustomers(v=>[{id:makeId(),name:name.trim(),contact:contact.trim(),notes:notes.trim(),stage:'Lead',createdAt:new Date().toISOString()},...v]),
+  addCustomer:(name,contact,notes,businessId)=>setCustomers(v=>[{id:makeId(),name:name.trim(),contact:contact.trim(),notes:notes.trim(),stage:'Lead',createdAt:new Date().toISOString(),businessId},...v]),
   updateCustomerStage:(id,stage)=>setCustomers(v=>v.map(c=>c.id===id?{...c,stage}:c)),
-  addFinanceEntry:(title,amount,kind,category)=>setFinanceEntries(v=>[{id:makeId(),title:title.trim(),amount,kind,category:category.trim(),createdAt:new Date().toISOString()},...v]),
-  addApproval:(title,description)=>setApprovals(v=>[{id:makeId(),title:title.trim(),description:description.trim(),status:'Pending',createdAt:new Date().toISOString()},...v]),
+  addFinanceEntry:(title,amount,kind,category,businessId)=>setFinanceEntries(v=>[{id:makeId(),title:title.trim(),amount,kind,category:category.trim(),createdAt:new Date().toISOString(),businessId},...v]),
+  addApproval:(title,description,businessId)=>setApprovals(v=>[{id:makeId(),title:title.trim(),description:description.trim(),status:'Pending',createdAt:new Date().toISOString(),businessId},...v]),
   decideApproval:(id,status)=>setApprovals(v=>v.map(a=>a.id===id?{...a,status,decidedAt:new Date().toISOString()}:a)),
   addOpportunity:(x)=>setOpportunities(v=>[{...x,id:makeId(),status:'New',createdAt:new Date().toISOString()},...v]),
   approveOpportunity:(id)=>{const found=opportunities.find(x=>x.id===id);if(!found||found.status!=='New'||approvingOpportunityIds.current.has(id))return;approvingOpportunityIds.current.add(id);const projectId=makeId();setProjects(v=>[{id:projectId,name:found.title,description:found.idea+' Audience: '+found.audience+'. Problem: '+found.problem,status:'Planning',createdAt:new Date().toISOString(),opportunityId:id},...v]);setOpportunities(v=>v.map(x=>x.id===id?{...x,status:'Approved'}:x));setTasks(v=>[{id:makeId(),title:'Validate the problem with potential customers',projectId,priority:'High',done:false,createdAt:new Date().toISOString()},{id:makeId(),title:'Research competitors and alternatives',projectId,priority:'Medium',done:false,createdAt:new Date().toISOString()},{id:makeId(),title:'Draft a simple first offer',projectId,priority:'Medium',done:false,createdAt:new Date().toISOString()},...v]);},
-  addProject:(name,description)=>setProjects(v=>[{id:makeId(),name:name.trim(),description:description.trim(),status:'Planning',createdAt:new Date().toISOString()},...v]),
+  addProject:(name,description,businessId)=>setProjects(v=>[{id:makeId(),name:name.trim(),description:description.trim(),status:'Planning',createdAt:new Date().toISOString(),businessId},...v]),
   addTask:(title,projectId,priority)=>{setTasks(v=>[{id:makeId(),title:title.trim(),projectId,priority,done:false,createdAt:new Date().toISOString()},...v]);setProjects(v=>v.map(p=>p.id===projectId?{...p,status:'Active'}:p));},
   toggleTask:(id)=>{const task=tasks.find(t=>t.id===id);if(!task)return;const nextDone=!task.done;setTasks(v=>v.map(t=>t.id===id?{...t,done:nextDone}:t));const projectTasks=tasks.filter(t=>t.projectId===task.projectId);const allComplete=nextDone&&projectTasks.every(t=>t.id===id||t.done);setProjects(v=>v.map(p=>p.id===task.projectId?{...p,status:allComplete?'Complete':'Active'}:p));},
   addNote:(title,body,category)=>setNotes(v=>[{id:makeId(),title:title.trim(),body:body.trim(),category,createdAt:new Date().toISOString()},...v]),
   deleteNote:(id)=>{setNotes(v=>v.filter(n=>n.id!==id));setDeletedNoteIds(v=>v.includes(id)?v:[...v,id]);}
- }),[ready,cloudStatus,cloudConflict,opportunities,projects,tasks,notes,deletedNoteIds,customers,financeEntries,approvals,moduleRecords]);
+ }),[ready,cloudStatus,cloudConflict,opportunities,projects,tasks,notes,deletedNoteIds,customers,financeEntries,approvals,moduleRecords,activeBusinessId]);
  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 export function useWorkspace(){const value=useContext(WorkspaceContext);if(!value)throw new Error('useWorkspace must be used inside WorkspaceProvider');return value;}

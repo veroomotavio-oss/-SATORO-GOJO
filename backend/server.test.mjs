@@ -819,3 +819,28 @@ test('workspace deleted-note IDs are read defensively from older and malformed s
   assert.deepEqual(getDeletedNoteIds({}), []);
   assert.deepEqual(getDeletedNoteIds(null), []);
 });
+
+test('briefing endpoint requires auth and scopes by business', async () => {
+  const denied = await fetch(baseUrl + '/api/briefing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace: {} }) });
+  assert.equal(denied.status, 401);
+  const response = await fetch(baseUrl + '/api/briefing', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      businessId: 'orvanta',
+      workspace: {
+        financeEntries: [
+          { id: 'f1', amount: 10000, kind: 'Income', category: 'Sales', businessId: 'orvanta', createdAt: '2026-12-01T00:00:00.000Z' },
+          { id: 'f2', amount: 500, kind: 'Income', category: 'Sales', createdAt: '2026-12-01T00:00:00.000Z' },
+        ],
+        moduleRecords: { businesses: [{ id: 'orvanta', name: 'Orvanta' }] },
+      },
+    }),
+  });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.briefing.businessId, 'orvanta');
+  assert.equal(data.briefing.finance.summary.income, 10000);
+  assert.equal(data.briefing.claims.metaWhatsApp, 'skipped_by_owner');
+});

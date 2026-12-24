@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { buildBriefing } from '../src/briefing.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -383,7 +384,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace', '/api/runs'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace', '/api/runs'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace', '/api/runs'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/briefing', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace', '/api/runs'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -527,6 +528,19 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, { saved: Boolean(saved), run: saved }, origin);
     } catch (error) {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud agent history request failed.' }, origin);
+    }
+  }
+  if (req.method === 'POST' && url.pathname === '/api/briefing') {
+    try {
+      const body = await readJson(req, MAX_WORKSPACE_BODY);
+      const workspace = body.workspace;
+      if (!workspace || typeof workspace !== 'object' || Array.isArray(workspace)) {
+        return send(res, 400, { error: 'A workspace object is required.' }, origin);
+      }
+      const businessId = typeof body.businessId === 'string' ? body.businessId.slice(0, 80) : undefined;
+      return send(res, 200, { ok: true, briefing: buildBriefing(workspace, { businessId }) }, origin);
+    } catch (error) {
+      return send(res, 400, { error: error instanceof Error ? error.message.slice(0, 240) : 'Briefing request failed.' }, origin);
     }
   }
   if (!PRIMARY_AI_API_KEY || !AI_MODEL) {
