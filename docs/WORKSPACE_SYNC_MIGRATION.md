@@ -8,7 +8,7 @@ Cloud workspace saves now use optimistic concurrency control. Each device reads 
 
 1. Take a current Supabase backup before changing the schema.
 2. Open the Supabase SQL Editor for the SATORO GOJO project.
-3. Review and run the complete `backend/supabase/schema.sql` file from the same Git commit as this change. It adds the `revision` column (existing rows receive revision 1) and creates the atomic `gojo_save_workspace` RPC.
+3. Review and run the complete `backend/supabase/schema.sql` file from the same Git commit as this change. It adds the `revision` column (existing rows receive revision 1) creates the atomic `gojo_save_workspace` RPC, and removes direct insert/update permissions for the `authenticated` role so authenticated PostgREST clients cannot bypass revision checks. Authenticated users retain read-only table access; the backend service role performs writes through the RPC.
 4. Confirm the SQL editor reports success. Do not deploy the updated backend before this migration is applied: the new backend selects the revision column and calls the RPC.
 5. Deploy the matching backend and web/app code together from the merged commit.
 6. Test with two signed-in clients: both read the same revision; save from client A; then confirm client B's stale save receives HTTP 409 and does not change A's cloud data.
