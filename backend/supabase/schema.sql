@@ -28,7 +28,9 @@ create policy "Owners can update their GOJO workspace"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-grant select, insert, update on public.gojo_workspaces to authenticated;
+revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
+grant select, insert, update on public.gojo_workspaces to authenticated, service_role;
+grant usage, select on sequence public.gojo_workspaces_id_seq to authenticated, service_role;
 
  
 -- Durable, owner-scoped history for specialist work products.
@@ -57,5 +59,6 @@ create policy "Owners can read their GOJO agent runs"
   to authenticated
   using (auth.uid() = user_id);
 
+revoke all on table public.gojo_agent_runs from public, anon, authenticated, service_role;
 grant select on public.gojo_agent_runs to authenticated;
 grant select, insert, update on public.gojo_agent_runs to service_role;
