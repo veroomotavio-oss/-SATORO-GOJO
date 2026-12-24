@@ -5,6 +5,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 ## Implemented foundation
 
 - AI-generated, zero-capital-first opportunity proposals. Review and save an option before approving it into a project.
+- Optional server-side public-source search for discovery, with source title, publisher, URL, excerpt and retrieval metadata. Without a configured research key, discovery remains clearly labeled as hypothesis-only.
 - Project creation, prioritized task queues and task completion tracking.
 - Research and business notes.
 - GOJO AI chat, structured CEO planning and specialist-role draft generation.
@@ -15,12 +16,16 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 
 ## Important capability boundaries
 
-- Opportunity discovery currently generates AI hypotheses. It does not browse live sources, verify customer demand, confirm competitor prices or establish legal requirements.
+- Opportunity discovery generates AI hypotheses and can attach public search-source leads when the optional research provider is configured. Search snippets are not proof of demand, competitor prices or legal compliance; owners must review original sources and verify claims.
 - Specialist execution generates internal drafts and analyses. It does not publish websites, send messages, hire people, spend money or operate external accounts.
 - The approval register records decisions; approving a record does not itself perform an external action.
 - AI chat history remains on the device. Specialist run history is saved locally first and can sync to an owner-scoped Supabase table when the account and backend are configured.
 - Cloud account, workspace sync and agent-run history require the Supabase project, database schema and private server environment variables to be configured. Cloud history gracefully falls back to local storage when unavailable.
 - A GitHub commit does not deploy the backend to Render or create an Android APK.
+
+## Opportunity research
+
+See `docs/MARKET_RESEARCH.md` for optional Brave Search configuration, source attribution, safety boundaries and validation. The provider key belongs only in the backend environment. Provider usage may incur charges; hypothesis-only discovery remains available without it.
 
 ## Free-first approach
 
@@ -56,7 +61,7 @@ GitHub Actions runs these checks on pushes and pull requests to `main`.
 
 The backend is in `backend/` and runs on Node.js 20+ with no third-party runtime dependencies. A Render blueprint is provided in `render.yaml`.
 
-Configure `GOJO_ACCESS_TOKEN`, `AI_PROVIDER`, the matching provider key and `AI_MODEL` in the Render dashboard. For cloud accounts and sync, also configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, and run `backend/supabase/schema.sql` in the Supabase SQL editor. Never commit real secrets.
+Configure `GOJO_ACCESS_TOKEN`, `AI_PROVIDER`, the matching provider key and `AI_MODEL` in the Render dashboard. For optional source-backed discovery, configure `BRAVE_SEARCH_API_KEY` on the backend only. For cloud accounts and sync, also configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, and run `backend/supabase/schema.sql` in the Supabase SQL editor. Never commit real secrets.
 
 In the app, save the HTTPS backend URL and matching access token in AI Connection. The public `/health` route reports non-secret configuration status; the authenticated `/api/status` route verifies the saved backend token. Use the app's live AI provider test to verify actual provider connectivity.
 
