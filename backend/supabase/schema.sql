@@ -13,20 +13,20 @@ drop policy if exists "Owners can read their GOJO workspace" on public.gojo_work
 create policy "Owners can read their GOJO workspace"
   on public.gojo_workspaces for select
   to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Owners can insert their GOJO workspace" on public.gojo_workspaces;
 create policy "Owners can insert their GOJO workspace"
   on public.gojo_workspaces for insert
   to authenticated
-  with check (auth.uid() = user_id);
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Owners can update their GOJO workspace" on public.gojo_workspaces;
 create policy "Owners can update their GOJO workspace"
   on public.gojo_workspaces for update
   to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
 grant select, insert, update on public.gojo_workspaces to authenticated, service_role;
@@ -57,7 +57,7 @@ drop policy if exists "Owners can read their GOJO agent runs" on public.gojo_age
 create policy "Owners can read their GOJO agent runs"
   on public.gojo_agent_runs for select
   to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 revoke all on table public.gojo_agent_runs from public, anon, authenticated, service_role;
 grant select on public.gojo_agent_runs to authenticated;
