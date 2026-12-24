@@ -143,6 +143,40 @@ async function readWorkspace(userId) {
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
+async function readAgentRuns(userId) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs?user_id=eq.' + encodeURIComponent(userId) + '&select=id,client_run_id,goal,summary,agent_results,approval_required,created_at&order=created_at.desc&limit=20', {
+    headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Cloud agent history read failed with HTTP ' + response.status);
+  const rows = await response.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function writeAgentRun(userId, run) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_agent_runs?on_conflict=user_id,client_run_id', {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
+      'content-type': 'application/json',
+      prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify({
+      user_id: userId,
+      client_run_id: run.clientRunId,
+      goal: run.goal,
+      summary: run.summary,
+      agent_results: run.agentResults,
+      approval_required: run.approvalRequired,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Cloud agent history save failed with HTTP ' + response.status);
+  const rows = await response.json().catch(() => []);
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+
 async function writeWorkspace(userId, data) {
   const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?on_conflict=user_id', {
     method: 'POST',
@@ -207,7 +241,7 @@ const server = http.createServer(async (req, res) => {
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace', '/api/runs'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace', '/api/runs'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -308,6 +342,42 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { saved: true, updatedAt: record.updated_at }, origin);
     } catch (error) {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud workspace request failed.' }, origin);
+    }
+  }
+  if (url.pathname === '/api/runs') {
+    const userHeader = req.headers['x-gojo-user-token'];
+    const accessToken = typeof userHeader === 'string' ? userHeader : '';
+    if (!accessToken) return send(res, 401, { error: 'Sign in to your SATORO GOJO account first.' }, origin);
+    try {
+      const user = await supabaseAuthUser(accessToken);
+      if (!user) return send(res, 401, { error: 'Your cloud account session is invalid or expired. Sign in again.' }, origin);
+      if (req.method === 'GET') {
+        const runs = await readAgentRuns(user.id);
+        return send(res, 200, { runs }, origin);
+      }
+      const body = await readJson(req, 48 * 1024);
+      const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
+      const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
+      const agentResults = body.agentResults;
+      const clientRunId = typeof body.clientRunId === 'string' ? body.clientRunId.trim() : '';
+      const approvalRequired = Array.isArray(body.approvalRequired) ? body.approvalRequired.filter(x => typeof x === 'string').slice(0, 8).map(x => x.slice(0, 300)) : [];
+      if (!/^[a-zA-Z0-9_-]{8,80}$/.test(clientRunId) || !goal || goal.length > 8000 || !summary || summary.length > 4000 || !Array.isArray(agentResults) || agentResults.length < 1 || agentResults.length > 5) {
+        return send(res, 400, { error: 'A valid run ID, goal, summary and 1–5 specialist results are required.' }, origin);
+      }
+      const safeResults = agentResults.filter(x => x && typeof x.agent === 'string' && typeof x.title === 'string' && typeof x.deliverable === 'string').slice(0, 5).map(x => ({
+        agent: x.agent.slice(0, 80),
+        title: x.title.slice(0, 140),
+        deliverable: x.deliverable.slice(0, 7000),
+        nextTasks: Array.isArray(x.nextTasks) ? x.nextTasks.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [],
+        needsExternalVerification: Array.isArray(x.needsExternalVerification) ? x.needsExternalVerification.filter(t => typeof t === 'string').slice(0, 5).map(t => t.slice(0, 240)) : [],
+      }));
+      if (!safeResults.length || Buffer.byteLength(JSON.stringify(safeResults)) > 40_000) {
+        return send(res, 400, { error: 'Specialist results are empty or too large to save.' }, origin);
+      }
+      const saved = await writeAgentRun(user.id, { clientRunId, goal, summary, agentResults: safeResults, approvalRequired });
+      return send(res, 201, { saved: Boolean(saved), run: saved }, origin);
+    } catch (error) {
+      return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud agent history request failed.' }, origin);
     }
   }
   if (!PRIMARY_AI_API_KEY || !AI_MODEL) {

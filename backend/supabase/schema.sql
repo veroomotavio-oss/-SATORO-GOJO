@@ -13,19 +13,52 @@ drop policy if exists "Owners can read their GOJO workspace" on public.gojo_work
 create policy "Owners can read their GOJO workspace"
   on public.gojo_workspaces for select
   to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Owners can insert their GOJO workspace" on public.gojo_workspaces;
 create policy "Owners can insert their GOJO workspace"
   on public.gojo_workspaces for insert
   to authenticated
-  with check (auth.uid() = user_id);
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Owners can update their GOJO workspace" on public.gojo_workspaces;
 create policy "Owners can update their GOJO workspace"
   on public.gojo_workspaces for update
   to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
-grant select, insert, update on public.gojo_workspaces to authenticated;
+revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
+grant select, insert, update on public.gojo_workspaces to authenticated, service_role;
+grant usage, select on sequence public.gojo_workspaces_id_seq to authenticated, service_role;
+
+ 
+-- Durable, owner-scoped history for specialist work products.
+create table if not exists public.gojo_agent_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  client_run_id text not null,
+  goal text not null check (char_length(goal) between 1 and 8000),
+  summary text not null check (char_length(summary) between 1 and 4000),
+  agent_results jsonb not null check (jsonb_typeof(agent_results) = 'array'),
+  approval_required jsonb not null default '[]'::jsonb check (jsonb_typeof(approval_required) = 'array'),
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists gojo_agent_runs_user_client_run_idx
+  on public.gojo_agent_runs (user_id, client_run_id);
+
+create index if not exists gojo_agent_runs_user_created_idx
+  on public.gojo_agent_runs (user_id, created_at desc);
+
+alter table public.gojo_agent_runs enable row level security;
+
+drop policy if exists "Owners can read their GOJO agent runs" on public.gojo_agent_runs;
+create policy "Owners can read their GOJO agent runs"
+  on public.gojo_agent_runs for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+revoke all on table public.gojo_agent_runs from public, anon, authenticated, service_role;
+grant select on public.gojo_agent_runs to authenticated;
+grant select, insert, update on public.gojo_agent_runs to service_role;

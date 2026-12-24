@@ -146,6 +146,57 @@ export async function loadGojoRuns(): Promise<GojoExecutionRun[]> {
 }
 
 
+
+async function cloudRunsRequest(method: 'GET' | 'POST', run?: GojoExecutionRun) {
+  const { url, token } = await getBackendSettings();
+  if (!url || !token) throw new Error('Backend connection is not configured.');
+  const send = (userToken: string) => fetch(url + '/api/runs', {
+    method,
+    headers: {
+      ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
+      authorization: 'Bearer ' + token,
+      'x-gojo-user-token': userToken,
+    },
+    ...(method === 'POST' && run ? { body: JSON.stringify({
+      clientRunId: run.id,
+      goal: run.goal,
+      summary: run.summary,
+      agentResults: run.agentResults,
+      approvalRequired: run.approvalRequired,
+    }) } : {}),
+  });
+  let accessToken = await getSecureItem(ACCOUNT_ACCESS_TOKEN_KEY);
+  if (!accessToken) throw new Error('Sign in to your cloud account to sync agent history.');
+  let response = await send(accessToken);
+  if (response.status === 401) {
+    const renewed = await refreshCloudAccessToken();
+    if (renewed) {
+      accessToken = renewed;
+      response = await send(accessToken);
+    }
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(getBackendError(data, 'Cloud agent history request failed.'));
+  return data;
+}
+
+export async function loadCloudGojoRuns(): Promise<GojoExecutionRun[]> {
+  const data = await cloudRunsRequest('GET');
+  if (!Array.isArray(data.runs)) return [];
+  return data.runs.map((row: any) => ({
+    id: String(row.client_run_id || row.id),
+    createdAt: String(row.created_at),
+    goal: String(row.goal || ''),
+    summary: String(row.summary || ''),
+    agentResults: Array.isArray(row.agent_results) ? row.agent_results : [],
+    approvalRequired: Array.isArray(row.approval_required) ? row.approval_required : [],
+  })).slice(0, 20);
+}
+
+export async function saveCloudGojoRun(run: GojoExecutionRun) {
+  return cloudRunsRequest('POST', run);
+}
+
 export async function createCloudAccount(email: string, password: string) {
   return accountRequest('/api/account/signup', email, password);
 }
