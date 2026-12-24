@@ -31,12 +31,12 @@ const MAX_WORKSPACE_BODY = 1_100_000;
 
 const UNSUPPORTED_BUSINESS_TERMS = [
   'gambling', 'wagering', 'betting', 'casino', 'lottery',
-  'firearm', 'weapon', 'knife', 'explosive',
-  'narcotic', 'intoxicant', 'alcohol', 'liquor', 'beer', 'wine',
+  'firearm', 'weapon', 'gun', 'ammunition', 'ammo', 'pistol', 'rifle', 'shotgun', 'knife', 'sword', 'explosive', 'taser', 'pepper spray', 'mace',
+  'narcotic', 'intoxicant', 'intoxicating', 'intoxication', 'alcohol', 'liquor', 'beer', 'wine',
   'tobacco', 'nicotine', 'vape', 'cigarette',
-  'cannabis', 'marijuana', ' thc', ' cbd', 'controlled substance', 'prescription drug',
+  'cannabis', 'marijuana', 'thc', 'cbd', 'controlled substance', 'prescription drug',
   'poison', 'pesticide', 'spyware', 'malware',
-  'adult content', 'pornographic', 'dangerous stunt', 'dangerous challenge', 'self-harm',
+  'adult content', 'adult entertainment', 'pornographic', 'escort', 'prostitution', 'dangerous stunt', 'dangerous challenge', 'self-harm',
 ];
 
 function isSupportedBusinessOpportunity(opportunity) {
