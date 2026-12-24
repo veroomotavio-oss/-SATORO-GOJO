@@ -128,3 +128,14 @@ Acceptance remains **NOT DONE**.
 - Code commit: `086eeefdd8563656b0220b6424d2349f694ee07e`.
 - Automated validation and deployment smoke are pending. No pass claimed.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — latest main client response hardening verified
+- Confirmed `main` at commit `02590b9fd7a833ebbb99eca38769ff3f3f3a59db`.
+- Validation workflow [51537454393](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51537454393) completed successfully on that exact commit.
+- Deployment smoke workflow [51537454479](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51537454479) completed successfully on that exact commit.
+- Validation passed the repository's configured checks; deployment smoke passed backend health and web application availability checks.
+- The verified code includes the 45-second request timeout retained through JSON response-body consumption, explicit failure for unreadable/incomplete successful API responses, and removal of the live AI test's silent JSON fallback.
+- These workflows do not establish that a real authenticated AI request succeeds, that production cloud sync is enabled or safe across devices, or that an APK has been built and installed on a physical Android device.
+- Earlier entries in this log that mark these specific code changes as pending are superseded by this exact-commit result.
+- Acceptance decision: **NOT DONE**. Issues #14, #15, #16 and #23 remain open; durable workers, official external integrations, monitoring, distributed rate limiting, backup/restore drills and independent security review remain incomplete.
