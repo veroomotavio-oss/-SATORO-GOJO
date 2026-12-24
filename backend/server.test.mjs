@@ -560,5 +560,70 @@ test('discovery returns exactly three structured zero-capital opportunity propos
   assert.equal(response.status,200);
   assert.equal(data.discovery.opportunities.length,3);
   assert.match(data.discovery.opportunities[0].zeroCapitalPath,/Pre-sell/i);
+  assert.equal(data.discovery.researchStatus, 'not_configured');
+  assert.equal(data.discovery.opportunities[0].research.status, 'not_configured');
+  assert.equal(data.discovery.opportunities[0].research.sources.length, 0);
   assert.ok(!JSON.stringify(data).includes(TOKEN));
+});
+
+test('discovery attaches bounded HTTPS source metadata from the configured search provider', async () => {
+  const searchPort = await freePort();
+  const backendPort = await freePort();
+  const searchRequests = [];
+  const searchMock = http.createServer(async (req, res) => {
+    searchRequests.push({ url: req.url, token: req.headers['x-subscription-token'] });
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ web: { results: [{
+      title: 'Local service market overview',
+      url: 'https://research.example.org/market-overview',
+      description: 'Public market context for small service providers.',
+      page_age: '2 weeks ago',
+    }] } }));
+  });
+  await new Promise(resolve => searchMock.listen(searchPort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_API_KEY: 'test-provider-key',
+      AI_MODEL: 'test-model',
+      AI_BASE_URL: 'http://127.0.0.1:' + provider.address().port + '/v1',
+      BRAVE_SEARCH_API_KEY: 'test-brave-key',
+      BRAVE_SEARCH_API_URL: 'http://127.0.0.1:' + searchPort + '/search',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  try {
+    await waitForHealth(url, child);
+    const response = await fetch(url + '/api/discover', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + TOKEN },
+      body: JSON.stringify({ context: 'Qatar; zero startup capital; online first' }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.discovery.researchStatus, 'sources_found');
+    assert.equal(data.discovery.opportunities.length, 3);
+    for (const opportunity of data.discovery.opportunities) {
+      assert.equal(opportunity.research.status, 'sources_found');
+      assert.equal(opportunity.research.provider, 'Brave Search');
+      assert.equal(opportunity.research.sources.length, 1);
+      assert.equal(opportunity.research.sources[0].publisher, 'research.example.org');
+      assert.equal(opportunity.research.sources[0].url, 'https://research.example.org/market-overview');
+      assert.equal(opportunity.research.sources[0].excerpt, 'Public market context for small service providers.');
+      assert.ok(Number.isFinite(Date.parse(opportunity.research.retrievedAt)));
+    }
+    assert.equal(searchRequests.length, 3);
+    assert.ok(searchRequests.every(item => item.token === 'test-brave-key'));
+    assert.ok(searchRequests.every(item => new URL(item.url, 'http://localhost').searchParams.get('country') === 'QA'));
+    assert.ok(!JSON.stringify(data).includes('test-brave-key'));
+    assert.ok(!JSON.stringify(data).includes(TOKEN));
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (searchMock.listening) await new Promise(resolve => searchMock.close(resolve));
+  }
 });
