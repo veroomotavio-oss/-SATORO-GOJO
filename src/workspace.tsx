@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { ACCOUNT_ACCESS_TOKEN_KEY, fetchCloudWorkspace, saveCloudWorkspace } from './gojo-api';
 import { subscribeCloudAccount } from './cloud-account';
 import { getSecureItem } from './secure-storage';
-import { getDeletedNoteIds, hasDeleteEditConflict, mergeNotes } from './workspace-merge';
+import { getDeletedNoteIds, hasDeleteEditConflict, mergeNotes } from './workspace-merge.mjs';
 
 export type Opportunity = { id: string; title: string; audience: string; problem: string; idea: string; status: 'New' | 'Approved' | 'Archived'; createdAt: string; research?: { status: 'sources_found' | 'no_sources' | 'not_configured' | 'unavailable'; provider: string | null; retrievedAt: string; query: string; note: string; sources: Array<{ title: string; url: string; publisher: string; excerpt: string; pageAge: string | null; retrievedAt: string }> } };
 export type Project = { id: string; name: string; description: string; status: 'Planning' | 'Active' | 'Complete'; createdAt: string; opportunityId?: string };
