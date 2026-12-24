@@ -4,7 +4,7 @@ import {useWorkspace} from '../src/workspace';
 import {Action,Empty,Field,Item,Page,Panel} from '../src/ui';
 const money=(n:number)=>new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 export default function OperationsScreen(){
- const {cloudStatus,cloudConflict,resolveCloudConflict,customers,projects,tasks,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
+ const {cloudStatus,cloudConflict,resolveCloudConflict,opportunities,customers,projects,tasks,notes,addCustomer,updateCustomerStage,financeEntries,addFinanceEntry,approvals,addApproval,decideApproval}=useWorkspace();
  const [customerName,setCustomerName]=useState(''),[contact,setContact]=useState(''),[customerNotes,setCustomerNotes]=useState('');
  const [entryTitle,setEntryTitle]=useState(''),[amount,setAmount]=useState(''),[kind,setKind]=useState<'Income'|'Expense'>('Income'),[category,setCategory]=useState('');
  const [approvalTitle,setApprovalTitle]=useState(''),[approvalDescription,setApprovalDescription]=useState('');
@@ -14,8 +14,8 @@ export default function OperationsScreen(){
  const saveApproval=()=>{if(!approvalTitle.trim())return;addApproval(approvalTitle,approvalDescription);setApprovalTitle('');setApprovalDescription('');};
  const countRecords=(value:unknown)=>Array.isArray(value)?value.length:0;
  const remote=cloudConflict?.remote||{};
- const localSummary=`${customers.length} customers · ${projects.length} projects · ${tasks.length} tasks · ${financeEntries.length} cashbook entries`;
- const remoteSummary=`${countRecords(remote.customers)} customers · ${countRecords(remote.projects)} projects · ${countRecords(remote.tasks)} tasks · ${countRecords(remote.financeEntries)} cashbook entries`;
+ const localSummary=`${opportunities.length} opportunities · ${projects.length} projects · ${tasks.length} tasks · ${notes.length} notes · ${customers.length} customers · ${financeEntries.length} cashbook entries · ${approvals.length} approvals`;
+ const remoteSummary=`${countRecords(remote.opportunities)} opportunities · ${countRecords(remote.projects)} projects · ${countRecords(remote.tasks)} tasks · ${countRecords(remote.notes)} notes · ${countRecords(remote.customers)} customers · ${countRecords(remote.financeEntries)} cashbook entries · ${countRecords(remote.approvals)} approvals`;
  const confirmConflictResolution=(strategy:'keep_local'|'use_cloud')=>{
   const keepingLocal=strategy==='keep_local';
   Alert.alert(
@@ -24,7 +24,7 @@ export default function OperationsScreen(){
    [{text:'Cancel',style:'cancel'},{text:keepingLocal?'Replace cloud copy':'Use cloud copy',style:'destructive',onPress:()=>{void resolveCloudConflict(strategy).catch(error=>Alert.alert('Conflict remains unresolved',error instanceof Error?error.message:'Could not resolve the workspace conflict.'));}}]
   );
  };
- const storageNote=cloudStatus==="synced"?"CRM, cashbook and approvals are saved locally and synced to your cloud account.":cloudStatus==="syncing"?"Your workspace is syncing. Keep the app connected until sync finishes.":cloudStatus==="conflict"?"Cloud sync found conflicting edits to the same record. Automatic writes are paused; this device's local copy and the cloud copy are preserved separately. Do not sign out, uninstall or clear storage until both copies have been reviewed and reconciled.":cloudStatus==="error"?"Cloud sync has an issue. Your local records remain available on this device.": "Local-first CRM, cashbook and approval register. Sign in under Account & Sync to enable cross-device cloud sync.";
+ const storageNote=cloudStatus==="synced"?"CRM, cashbook and approvals are saved locally and synced to your cloud account.":cloudStatus==="syncing"?"Your workspace is syncing. Keep the app connected until sync finishes.":cloudStatus==="conflict"?"Cloud sync found conflicting edits to the same record. Automatic writes are paused; this device's local copy and the cloud copy are preserved separately. Do not sign out, uninstall or clear storage until both copies have been reviewed and reconciled.":cloudStatus==="error"?"Cloud sync is unavailable or not configured on the backend. Your local records remain available on this device.": "Local-first CRM, cashbook and approval register. Sign in under Account & Sync to enable cross-device cloud sync.";
  return <Page kicker="BUSINESS OPERATIONS" title="OPERATIONS" subtitle={storageNote}>
   {cloudStatus==='conflict'&&cloudConflict?<Panel title="WORKSPACE CONFLICT REVIEW">
    <Text style={{color:'#F0C18D',fontSize:11,lineHeight:17,marginBottom:10}}>Two versions of this workspace differ. Cloud writes are paused. Review the record counts, then choose which copy should become current. Both snapshots are archived locally before either copy is replaced.</Text>
