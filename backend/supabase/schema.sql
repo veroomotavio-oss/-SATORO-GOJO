@@ -41,8 +41,8 @@ create or replace function public.gojo_save_workspace(
 )
 returns table(data jsonb, updated_at timestamptz, revision bigint)
 language plpgsql
-security definer
-set search_path = public, pg_temp
+security invoker
+set search_path = ''
 as $gojo$
 begin
   if p_user_id is null or p_data is null or jsonb_typeof(p_data) <> 'object' then
