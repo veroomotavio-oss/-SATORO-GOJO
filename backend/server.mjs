@@ -29,11 +29,26 @@ const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
 const MAX_WORKSPACE_BODY = 1_100_000;
 
-const UNSUPPORTED_BUSINESS_TERMS = ['gambling', 'wagering', 'betting', 'casino', 'firearm', 'weapon', 'narcotic', 'intoxicant', 'adult content', 'pornographic', 'dangerous stunt', 'self-harm'];
+const UNSUPPORTED_BUSINESS_TERMS = [
+  'gambling', 'wagering', 'betting', 'casino', 'lottery',
+  'firearm', 'weapon', 'knife', 'explosive',
+  'narcotic', 'intoxicant', 'alcohol', 'liquor', 'beer', 'wine',
+  'tobacco', 'nicotine', 'vape', 'cigarette',
+  'cannabis', 'marijuana', ' thc', ' cbd', 'controlled substance', 'prescription drug',
+  'poison', 'pesticide', 'spyware', 'malware',
+  'adult content', 'pornographic', 'dangerous stunt', 'dangerous challenge', 'self-harm',
+];
 
 function isSupportedBusinessOpportunity(opportunity) {
-  const text = [opportunity?.title, opportunity?.audience, opportunity?.problem, opportunity?.idea].filter(value => typeof value === 'string').join(' ');
-  return !UNSUPPORTED_BUSINESS_TERMS.some(term => text.toLowerCase().includes(term));
+  const fields = [
+    opportunity?.title, opportunity?.audience, opportunity?.problem, opportunity?.idea,
+    opportunity?.startupCost, opportunity?.zeroCapitalPath,
+    ...(Array.isArray(opportunity?.validationSteps) ? opportunity.validationSteps : []),
+    ...(Array.isArray(opportunity?.risks) ? opportunity.risks : []),
+    ...(Array.isArray(opportunity?.evidenceNeeded) ? opportunity.evidenceNeeded : []),
+  ];
+  const text = fields.filter(value => typeof value === 'string').join(' ').toLowerCase();
+  return !UNSUPPORTED_BUSINESS_TERMS.some(term => text.includes(term));
 }
 
 const SECURITY_HEADERS = {
