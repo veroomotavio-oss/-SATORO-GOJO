@@ -17,7 +17,9 @@ Cloud workspace saves now use optimistic concurrency control. Each device reads 
 ## Conflict behavior
 
 - HTTP 409 means another save has changed the cloud revision since this device last read it.
-- The app stops automatic cloud writes and shows a conflict warning. It keeps the local workspace on that device and does not retry using an unverified revision.
+- The app stops automatic cloud writes and shows a conflict warning for both stale-revision races and same-record offline edits.
+- During initial sync, local and remote records with the same ID but different content are treated as conflicts. The app does not choose a winner or upload the merged snapshot; local data stays on the device and remote data stays in cloud storage.
+- Non-conflicting local-only and remote-only records are merged. The app does not automatically overwrite a differing record with the same ID.
 - Do not clear app storage, uninstall the app, or sign out of the conflicted device until its local-only changes have been safely reconciled with the cloud copy.
 - This change prevents silent stale overwrites. It does not yet provide an automatic field-by-field merge UI; that remains follow-up work.
 
