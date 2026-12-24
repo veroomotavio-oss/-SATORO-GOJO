@@ -58,3 +58,4 @@ create policy "Owners can read their GOJO agent runs"
   using (auth.uid() = user_id);
 
 grant select on public.gojo_agent_runs to authenticated;
+grant select, insert, update on public.gojo_agent_runs to service_role;
