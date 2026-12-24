@@ -16,6 +16,8 @@ const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lit
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const BRAVE_SEARCH_API_KEY = process.env.BRAVE_SEARCH_API_KEY || '';
+const BRAVE_SEARCH_API_URL = process.env.BRAVE_SEARCH_API_URL || 'https://api.search.brave.com/res/v1/web/search';
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -26,6 +28,28 @@ let activeAiRequests = 0;
 const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
 const MAX_WORKSPACE_BODY = 1_100_000;
+
+const UNSUPPORTED_BUSINESS_TERMS = [
+  'gambling', 'wagering', 'betting', 'casino', 'lottery',
+  'firearm', 'weapon', 'knife', 'explosive',
+  'narcotic', 'intoxicant', 'alcohol', 'liquor', 'beer', 'wine',
+  'tobacco', 'nicotine', 'vape', 'cigarette',
+  'cannabis', 'marijuana', ' thc', ' cbd', 'controlled substance', 'prescription drug',
+  'poison', 'pesticide', 'spyware', 'malware',
+  'adult content', 'pornographic', 'dangerous stunt', 'dangerous challenge', 'self-harm',
+];
+
+function isSupportedBusinessOpportunity(opportunity) {
+  const fields = [
+    opportunity?.title, opportunity?.audience, opportunity?.problem, opportunity?.idea,
+    opportunity?.startupCost, opportunity?.zeroCapitalPath,
+    ...(Array.isArray(opportunity?.validationSteps) ? opportunity.validationSteps : []),
+    ...(Array.isArray(opportunity?.risks) ? opportunity.risks : []),
+    ...(Array.isArray(opportunity?.evidenceNeeded) ? opportunity.evidenceNeeded : []),
+  ];
+  const text = fields.filter(value => typeof value === 'string').join(' ').toLowerCase();
+  return !UNSUPPORTED_BUSINESS_TERMS.some(term => text.includes(term));
+}
 
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -86,6 +110,91 @@ function isTimeoutError(error) {
 
 function isTransientAiError(error) {
   return isTimeoutError(error) || error instanceof TypeError;
+}
+
+async function readBoundedResponse(response, maxBytes) {
+  if (!response.body) return '';
+  const chunks = [];
+  let totalBytes = 0;
+  for await (const chunk of response.body) {
+    const buffer = Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > maxBytes) {
+      try { await response.body.cancel(); } catch {}
+      throw new Error('Research response exceeded the allowed size.');
+    }
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks, totalBytes).toString('utf8');
+}
+
+async function searchMarketEvidence(query, country = 'ALL') {
+  const retrievedAt = new Date().toISOString();
+  if (!BRAVE_SEARCH_API_KEY) {
+    return { status: 'not_configured', provider: null, retrievedAt, query, sources: [], note: 'Live source search is not configured. This opportunity remains an AI-generated hypothesis.' };
+  }
+  let endpoint;
+  try {
+    endpoint = new URL(BRAVE_SEARCH_API_URL);
+  } catch {
+    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint is invalid.' };
+  }
+  const localTestEndpoint = process.env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(endpoint.hostname);
+  if (endpoint.protocol !== 'https:' && !localTestEndpoint) {
+    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint must use HTTPS.' };
+  }
+  endpoint.searchParams.set('q', query.slice(0, 600));
+  endpoint.searchParams.set('count', '5');
+  endpoint.searchParams.set('country', /^[A-Z]{2}$/.test(country) ? country : 'ALL');
+  endpoint.searchParams.set('search_lang', 'en');
+  endpoint.searchParams.set('safesearch', 'moderate');
+  endpoint.searchParams.set('text_decorations', 'false');
+  try {
+    const response = await fetch(endpoint, {
+      headers: { accept: 'application/json', 'x-subscription-token': BRAVE_SEARCH_API_KEY },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const raw = await readBoundedResponse(response, 300_000);
+    if (!response.ok) {
+      const status = response.status;
+      return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: status === 429 ? 'The research provider rate limit or quota was reached.' : 'The research provider did not return results (HTTP ' + status + ').' };
+    }
+    const payload = JSON.parse(raw || '{}');
+    const results = Array.isArray(payload?.web?.results) ? payload.web.results.slice(0, 5) : [];
+    const sources = results.map(result => {
+      if (!result || typeof result.title !== 'string' || typeof result.url !== 'string') return null;
+      let sourceUrl;
+      try { sourceUrl = new URL(result.url); } catch { return null; }
+      if (sourceUrl.protocol !== 'https:' || sourceUrl.username || sourceUrl.password || sourceUrl.href.length > 2048) return null;
+      const excerpt = typeof result.description === 'string' ? result.description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 700) : '';
+      return {
+        title: result.title.replace(/<[^>]*>/g, '').trim().slice(0, 240),
+        url: sourceUrl.href,
+        publisher: sourceUrl.hostname.replace(/^www\./, '').slice(0, 160),
+        excerpt,
+        pageAge: typeof result.page_age === 'string' ? result.page_age.slice(0, 100) : null,
+        retrievedAt,
+      };
+    }).filter(Boolean);
+    return {
+      status: sources.length ? 'sources_found' : 'no_sources',
+      provider: 'Brave Search',
+      retrievedAt,
+      query,
+      sources,
+      note: sources.length ? 'Search results are leads for review, not proof of demand or independent verification.' : 'No usable public sources were returned. Treat this opportunity as an unverified hypothesis.',
+    };
+  } catch (error) {
+    const timeout = isTimeoutError(error);
+    return {
+      status: 'unavailable',
+      provider: 'Brave Search',
+      retrievedAt,
+      query,
+      sources: [],
+      note: timeout ? 'The research provider timed out. This opportunity remains an unverified hypothesis.' : 'The research provider could not be reached or returned invalid data. This opportunity remains an unverified hypothesis.',
+    };
+  }
 }
 
 async function fetchWithRetry(makeRequest, attempts = 2) {
@@ -532,7 +641,17 @@ const server = http.createServer(async (req, res) => {
             if (!x || typeof x.title !== 'string' || typeof x.audience !== 'string' || typeof x.problem !== 'string' || typeof x.idea !== 'string' || typeof x.startupCost !== 'string' || typeof x.zeroCapitalPath !== 'string') throw new Error('Discovery opportunity is incomplete.');
             return { title:x.title.slice(0,140), audience:x.audience.slice(0,300), problem:x.problem.slice(0,500), idea:x.idea.slice(0,900), startupCost:x.startupCost.slice(0,240), zeroCapitalPath:x.zeroCapitalPath.slice(0,700), validationSteps:Array.isArray(x.validationSteps)?x.validationSteps.filter(v=>typeof v==='string').slice(0,4).map(v=>v.slice(0,240)):[], risks:Array.isArray(x.risks)?x.risks.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[], evidenceNeeded:Array.isArray(x.evidenceNeeded)?x.evidenceNeeded.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[] };
           });
-          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), opportunities }, model: responseModel }, origin);
+          if (opportunities.some(opportunity => !isSupportedBusinessOpportunity(opportunity))) return send(res, 422, { error: 'GOJO produced an option outside the supported business categories. Please retry discovery.' }, origin);
+          const researchCountry = message.toLowerCase().includes('qatar') ? 'QA' : 'ALL';
+          const researchedOpportunities = await Promise.all(opportunities.map(async opportunity => {
+            const query = [opportunity.title, opportunity.audience, opportunity.problem, 'market demand competitors'].join(' ').slice(0, 600);
+            const research = await searchMarketEvidence(query, researchCountry);
+            return { ...opportunity, research };
+          }));
+          const hasSources = researchedOpportunities.some(item => item.research.status === 'sources_found');
+          const allSources = researchedOpportunities.every(item => item.research.status === 'sources_found');
+          const researchStatus = allSources ? 'sources_found' : hasSources ? 'partial' : !BRAVE_SEARCH_API_KEY ? 'not_configured' : researchedOpportunities.every(item => item.research.status === 'no_sources') ? 'no_sources' : 'unavailable';
+          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), researchStatus, opportunities: researchedOpportunities }, model: responseModel }, origin);
         }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
