@@ -115,3 +115,16 @@ execution, and evidence.
 
 DONE only when: each area has live evidence, APK tested on device, security
 gates pass. Until then NOT DONE.
+
+## Requirements 14–33 (added 2026-12-24)
+
+Owner added twenty further requirements: 14 security, 15 backup,
+16 notifications, 17 customer acquisition, 18 suppliers, 19 orders,
+20 legal/compliance, 21 domains/hosting, 22 email, 23 documents/files,
+24 workflow automation, 25 shared memory, 26 monitoring, 27 approvals,
+28 customer support, 29 international, 30 continuity/offline,
+31 verification, 32 ownership/portability, 33 self-improvement.
+Full requirement, current state and acceptance evidence for each:
+`docs/VISION_REQUIREMENTS_14_33.md`. All twenty are PARTIAL or MISSING
+today; none may be marked done without live evidence. Status remains
+**NOT DONE**.
