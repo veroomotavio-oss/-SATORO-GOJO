@@ -1,0 +1,24 @@
+export function checksum(value: unknown): string;
+export const JOB_STATUSES: readonly string[];
+export interface Job { id: string; type: string; status: string; attempts: number; maxAttempts: number; runAt: string; [k: string]: unknown }
+export function createJob(input: { id: string; type: string; payload?: Record<string, unknown>; runAt?: string; maxAttempts?: number; businessId?: string | null; createdAt?: string }): Job;
+export function transitionJob(job: Job, nextStatus: string, opts?: { at?: string; error?: string; leaseMinutes?: number; backoffBaseSeconds?: number }): Job;
+export function dueJobs(jobs: Job[], at?: string): Job[];
+export function recoverStaleJobs(jobs: Job[], at?: string): Job[];
+export function nextScheduledRun(input: { intervalMinutes: number; lastRunAt?: string; from?: string }): string;
+export function evaluateAlerts(input?: { jobs?: Job[]; approvals?: unknown[]; at?: string; pendingApprovalHours?: number }): Array<Record<string, unknown>>;
+export function appendAuditLog(log: unknown[], entry: { id: string; actor: string; action: string; businessId?: string | null; detail?: Record<string, unknown>; at?: string }): Array<Record<string, unknown>>;
+export function verifyAuditChain(log: unknown[]): { ok: boolean; entries?: number; brokenAtSeq?: number };
+export function createActionReceipt(input: { id: string; action: string; external?: boolean; status?: string; evidenceRef?: string | null; at?: string; completedAt?: string }): Record<string, unknown>;
+export const APPROVAL_CATEGORIES: readonly string[];
+export function requiresApproval(action?: Record<string, unknown>): boolean;
+export function actionScopeHash(action?: Record<string, unknown>): string;
+export function createApprovalRequest(input: { id: string; action: Record<string, unknown>; requestedBy?: string; at?: string; expiresAt?: string }): Record<string, unknown>;
+export function decideApprovalRequest(request: Record<string, unknown>, input: { decision: string; decidedBy: string; at?: string }): Record<string, unknown>;
+export function canExecuteWithApproval(request: Record<string, unknown>, action: Record<string, unknown>, at?: string): { allowed: boolean; reason: string };
+export const HANDOFF_REASONS: readonly string[];
+export function createHandoff(input: { id: string; reason: string; summary: string; businessId?: string | null; customerRef?: string | null; at?: string }): Record<string, unknown>;
+export function escalateHandoff(handoff: Record<string, unknown>, at?: string): Record<string, unknown>;
+export function resolveHandoff(handoff: Record<string, unknown>, input: { resolution: string; at?: string }): Record<string, unknown>;
+export function recordUsage(ledger: unknown[], entry: { id: string; provider: string; model?: string | null; units: number; unit?: string; estimatedCost?: number; currency?: string | null; at?: string }): Array<Record<string, unknown>>;
+export function summariseUsage(ledger: unknown[], opts?: { freeTierUnits?: number | null; budgetCost?: number | null; warnAtRatio?: number }): Record<string, unknown>;
