@@ -1,0 +1,13 @@
+export const AUTONOMOUS17: ReadonlyArray<{ id: number; name: string; status: string; evidence: string }>;
+export function discoveryCycle(seeds?: any[], opts?: any): any;
+export function selectStrongest(seeds?: any[], opts?: any): any;
+export function prepareBusiness(opportunity?: any, opts?: any): any;
+export function launchBusiness(opportunity?: any, opts?: any): any;
+export function workforceCycle(jobs?: any[]): any;
+export function operationsCycle(state?: any, opts?: any): any;
+export function customerSalesCycle(state?: any, opts?: any): any;
+export function financeGrowthCycle(entries?: any[]): any;
+export function commandCentre(state?: any, opts?: any): any;
+export function approvalPolicy(action?: any): any;
+export function portfolioCycle(businesses?: any[]): any;
+export function reliabilityCheck(records?: any[]): any;
