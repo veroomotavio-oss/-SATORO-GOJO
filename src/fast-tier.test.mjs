@@ -1,0 +1,18 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as F from './fast-tier.mjs';
+test('export counts + csv',()=>{const e=F.exportWorkspace({leads:[{id:1}],tasks:[{id:2},{id:3}]});assert.equal(e.totalRecords,3);assert.ok(e.verify());assert.match(F.exportCsv([{a:'x"y'}]),/x""y/);});
+test('template draft not sendable',()=>{const r=F.renderTemplate('dm-demo',{business:'Glow',type:'salon'});assert.match(r.text,/Glow/);assert.equal(r.sendable,false);});
+test('knowledge cites id',()=>assert.equal(F.searchKnowledge([{id:'n1',title:'Prices',body:'braids 1500'}],'braids')[0].id,'n1'));
+test('registry reminders + commission',()=>{assert.equal(F.registryReminders([{name:'x',renewalDate:new Date(Date.now()+864e5).toISOString()}]).length,1);
+ assert.equal(F.affiliateCommission([{partner:'A',amount:1000}],[{name:'A',commissionPct:10}])[0].owed,100);});
+test('reputation real only',()=>assert.equal(F.reputationSummary([{rating:5},{rating:3,kind:'complaint'}]).avgRating,4));
+test('simulation estimate kill rule',()=>{const s=F.simulate({price:100,units:10,costPerUnit:40});assert.equal(s.profit,600);assert.ok(s.estimate);});
+test('evaluation gate',()=>assert.ok(F.evaluateScenarios(Array(5).fill({pass:true})).grantMoreResponsibility));
+test('tax report disclaimer',()=>{const t=F.taxReport([{date:'2026-12-01',amount:500},{date:'2026-12-02',amount:-200}]);assert.equal(t.byMonth['2026-12'].income,500);assert.match(t.disclaimer,/not tax advice/);});
+test('portal preview scoped',()=>assert.equal(F.portalPreview({id:'c1',name:'A'},{orders:[{customerId:'c1'},{customerId:'c2'}]}).orders.length,1));
+test('worker internal only + ceo loop',()=>{assert.ok(F.planWorkerJob('briefing').ok);assert.equal(F.planWorkerJob('send_dm').ok,false);
+ assert.equal(F.ceoLoop({}).stage,'awaiting_owner_approval');assert.equal(F.ceoLoop({approved:true,id:'o1'}).jobs.length,4);});
+test('sleep-safe queue',()=>{assert.equal(F.queueNotification({urgent:true},new Date(),true).alarm,false);});
+test('backup drill + fraud',()=>{assert.ok(F.backupDrill(F.exportWorkspace({a:[1]})).ok);
+ const f=F.fraudFlags([{id:1,proofCode:'P',amount:10},{id:2,proofCode:'P',amount:10},{id:3,status:'paid'}]);
+ assert.ok(f.some(x=>x.flag==='duplicate_proof'));assert.ok(f.some(x=>x.flag==='paid_without_verification'));});
