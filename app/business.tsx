@@ -100,7 +100,7 @@ export default function BusinessScreen() {
         <Item title={`Pipeline ${briefing.crm.pipeline.total} · Hot ${briefing.crm.pipeline.hot} · Follow-ups due ${briefing.crm.followUpsDue.length}`} detail={`Conversion lead→won ${briefing.crm.conversion.leadToWonPct ?? '—'}% · Customers ${briefing.crm.customers}. Sending needs owner approval + connected channel.`} tag="CRM" />
         <Field label="LEAD / BUSINESS NAME" value={leadName} onChangeText={setLeadName} placeholder="e.g. Ritz Nail Bar" />
         <Action label="ADD LEAD" onPress={() => guard(() => {
-          ws.addModuleRecord('crmLeads', createLead({ name: leadName, businessId: tagId, stage: 'Queued' }));
+          ws.addModuleRecord('crmLeads', createLead({ name: leadName, businessId: tagId, stage: 'Queued' }) as any);
           setLeadName('');
         })} />
       </Panel>
@@ -109,7 +109,7 @@ export default function BusinessScreen() {
         <Item title={`Campaigns ${briefing.marketing.campaigns} · Active ${briefing.marketing.activeCampaigns} · Drafts ${briefing.marketing.contentDrafts}`} detail="Drafts only here. Publishing is gated: owner approval + official connected channel. Meta skipped by owner." tag="MARKETING" />
         <Field label="CONTENT TITLE / HOOK" value={contentTitle} onChangeText={setContentTitle} placeholder="e.g. Missed 9pm customer hook" />
         <Action label="SAVE CONTENT DRAFT" onPress={() => guard(() => {
-          ws.addModuleRecord('contentDrafts', createContentItem({ title: contentTitle, businessId: tagId, type: 'Video', channel: 'Instagram' }));
+          ws.addModuleRecord('contentDrafts', createContentItem({ title: contentTitle, businessId: tagId, type: 'Video', channel: 'Instagram' }) as any);
           setContentTitle('');
         })} />
       </Panel>
@@ -130,7 +130,7 @@ export default function BusinessScreen() {
         <Field label="PRODUCT" value={product} onChangeText={setProduct} placeholder="e.g. 5-in-1 spin scrubber" />
         <Field label="QUANTITY ON HAND" value={quantity} onChangeText={setQuantity} placeholder="0" />
         <Action label="ADD INVENTORY ITEM" onPress={() => guard(() => {
-          ws.addModuleRecord('inventory', createInventoryItem({ product, quantityOnHand: Number(quantity || 0), businessId: tagId }));
+          ws.addModuleRecord('inventory', createInventoryItem({ product, quantityOnHand: Number(quantity || 0), businessId: tagId }) as any);
           setProduct(''); setQuantity('');
         })} />
       </Panel>
