@@ -658,6 +658,22 @@ test('cloud workspace rejects stale revisions and accepts the current revision',
     assert.equal(replay.status, 409);
     assert.equal(revision, 5);
     assert.equal(storedData.projects[0].id, 'new');
+
+    const concurrentWrites = await Promise.all([
+      fetch(url + '/api/workspace', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ expectedRevision: 5, data: { projects: [{ id: 'concurrent-a', name: 'Client A' }] } }),
+      }),
+      fetch(url + '/api/workspace', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ expectedRevision: 5, data: { projects: [{ id: 'concurrent-b', name: 'Client B' }] } }),
+      }),
+    ]);
+    assert.deepEqual(concurrentWrites.map(response => response.status).sort(), [200, 409]);
+    assert.equal(revision, 6);
+    assert.ok(['concurrent-a', 'concurrent-b'].includes(storedData.projects[0].id));
   } finally {
     if (child.exitCode === null) child.kill('SIGTERM');
     if (supabaseMock.listening) await new Promise(resolve => supabaseMock.close(resolve));
