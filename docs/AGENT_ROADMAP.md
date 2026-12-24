@@ -35,6 +35,7 @@ Free-first until revenue. Keep local workspace features usable without a paid AI
 - Add official provider integrations with scoped permissions.
 - Prepare website, email and messaging drafts before any external action.
 - External publishing, messaging, account changes and spending require explicit owner approval.
+- Exact browser-origin allowlisting is implemented; web deployments must set `ALLOWED_ORIGINS` to their exact HTTPS origins. Native app requests without an Origin header remain supported.
 - Add audit logging, persistent rate limits, monitoring, backups and recovery procedures.
 
 ## Stage 7 — Controlled autonomy (not yet complete)
