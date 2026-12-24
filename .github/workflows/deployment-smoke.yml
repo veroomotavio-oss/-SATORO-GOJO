@@ -16,7 +16,7 @@ jobs:
   smoke:
     name: Public deployment smoke checks
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       BACKEND_URL: https://satoro-gojo-backend.onrender.com
       WEB_URL: https://satoro-gojo-web.onrender.com
