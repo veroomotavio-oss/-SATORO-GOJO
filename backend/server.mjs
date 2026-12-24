@@ -598,7 +598,7 @@ const server = http.createServer(async (req, res) => {
             if (!x || typeof x.title !== 'string' || typeof x.audience !== 'string' || typeof x.problem !== 'string' || typeof x.idea !== 'string' || typeof x.startupCost !== 'string' || typeof x.zeroCapitalPath !== 'string') throw new Error('Discovery opportunity is incomplete.');
             return { title:x.title.slice(0,140), audience:x.audience.slice(0,300), problem:x.problem.slice(0,500), idea:x.idea.slice(0,900), startupCost:x.startupCost.slice(0,240), zeroCapitalPath:x.zeroCapitalPath.slice(0,700), validationSteps:Array.isArray(x.validationSteps)?x.validationSteps.filter(v=>typeof v==='string').slice(0,4).map(v=>v.slice(0,240)):[], risks:Array.isArray(x.risks)?x.risks.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[], evidenceNeeded:Array.isArray(x.evidenceNeeded)?x.evidenceNeeded.filter(v=>typeof v==='string').slice(0,3).map(v=>v.slice(0,240)):[] };
           });
-          const researchCountry = /\\bqatar\\b/i.test(message) ? 'QA' : 'ALL';
+          const researchCountry = message.toLowerCase().includes('qatar') ? 'QA' : 'ALL';
           const researchedOpportunities = await Promise.all(opportunities.map(async opportunity => {
             const query = [opportunity.title, opportunity.audience, opportunity.problem, 'market demand competitors'].join(' ').slice(0, 600);
             const research = await searchMarketEvidence(query, researchCountry);
