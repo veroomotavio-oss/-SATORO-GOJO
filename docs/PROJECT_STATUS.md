@@ -67,3 +67,8 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
 - Fixed the over-escaped email validation pattern in the cloud account form. The shared validator trims input, rejects malformed/overlong values and is covered by automated Node tests.
 - Live signup/login, confirmation and cross-device cloud behavior remain unverified; this input-validation fix does not close issue #23 or #14.
 - Release acceptance remains **NOT DONE**.
+
+
+## Product completeness audit
+- A source-backed feature gap register is maintained in [docs/MISSING_FEATURE_AUDIT.md](./MISSING_FEATURE_AUDIT.md). It distinguishes current local/draft capabilities from real integrated business operations and defines a phased acceptance sequence.
+- The audit confirms the app is a foundation, not yet the complete closed-loop business operating system. Product status remains **NOT DONE**.
