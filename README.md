@@ -20,6 +20,8 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - The approval register records decisions; approving a record does not itself perform an external action.
 - AI chat history remains on the device. Specialist run history is saved locally first and can sync to an owner-scoped Supabase table when the account and backend are configured.
 - Cloud account, workspace sync and agent-run history require the Supabase project, database schema and private server environment variables to be configured. Cloud history gracefully falls back to local storage when unavailable.
+- Workspace writes are routed through the authenticated backend using the server-only Supabase service-role key. Authenticated clients retain owner-scoped reads but do not have direct workspace INSERT/UPDATE or sequence privileges.
+- Existing Supabase deployments must apply the tracked migrations in `backend/supabase/migrations/` after the base schema. The live SATORO GOJO project has migration `20261224061318_revoke_direct_workspace_client_writes` applied and its grants have been verified.
 - A GitHub commit does not deploy the backend to Render or create an Android APK.
 
 ## Free-first approach
