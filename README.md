@@ -32,7 +32,7 @@ See `docs/MARKET_RESEARCH.md` for optional Brave Search configuration, source at
 
 ## Cloud workspace rollout note
 
-The revision-guarded sync implementation requires the Supabase schema migration in `docs/WORKSPACE_SYNC_MIGRATION.md` before the updated backend is deployed. Stale writes and same-record offline edits pause cloud sync instead of overwriting either copy. The local copy remains on the device and the remote copy remains in cloud storage; automatic field-level conflict resolution is not yet implemented. Do not clear local app data while a conflict is unresolved.
+The revision-guarded sync implementation and both required Supabase migrations are deployed to the live SATORO GOJO project. Other installations must apply the tracked migrations in `backend/supabase/migrations/` and deploy the matching backend and app together. Stale writes and same-record offline edits pause cloud sync instead of overwriting either copy. The local copy remains on the device and the remote copy remains in cloud storage; automatic field-level conflict resolution is not yet implemented. Do not clear local app data while a conflict is unresolved.
 
 ## Free-first approach
 
