@@ -233,8 +233,10 @@ function authorized(req) {
   if (!ACCESS_TOKEN) return false;
   const header = req.headers.authorization || '';
   const supplied = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (supplied.length !== ACCESS_TOKEN.length) return false;
-  return timingSafeEqual(Buffer.from(supplied), Buffer.from(ACCESS_TOKEN));
+  const suppliedBytes = Buffer.from(supplied, 'utf8');
+  const expectedBytes = Buffer.from(ACCESS_TOKEN, 'utf8');
+  if (suppliedBytes.length !== expectedBytes.length) return false;
+  return timingSafeEqual(suppliedBytes, expectedBytes);
 }
 
 async function supabaseAuthUser(accessToken) {
