@@ -162,8 +162,11 @@ test('AI endpoints reject requests without a valid bearer token', async () => {
   assert.equal(response.status, 401);
 });
 
-test('authentication rejects incorrect tokens of both matching and different lengths', async () => {
-  for (const supplied of ['x'.repeat(TOKEN.length), 'short']) {
+test('authentication rejects incorrect tokens of matching, different and Unicode byte lengths', async () => {
+  const sameCharacterLengthDifferentBytes = '😀' + 'x'.repeat(TOKEN.length - 2);
+  assert.equal(sameCharacterLengthDifferentBytes.length, TOKEN.length);
+  assert.notEqual(Buffer.byteLength(sameCharacterLengthDifferentBytes), Buffer.byteLength(TOKEN));
+  for (const supplied of ['x'.repeat(TOKEN.length), 'short', sameCharacterLengthDifferentBytes]) {
     const response = await fetch(baseUrl + '/api/status', {
       headers: { authorization: 'Bearer ' + supplied },
     });
