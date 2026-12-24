@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import {evaluateReleaseGate,ownerActionList,costGuard,fraudCheck,notificationPlan,offlineSyncPlan,exportManifest,dailyBriefing} from './big-batch.mjs';
+test('release gate NOT_DONE until all verified',()=>{assert.equal(evaluateReleaseGate({}).status,'NOT_DONE');assert.equal(evaluateReleaseGate({ciGreen:true,supabaseCloudConfigured:true,liveLoginTested:true,liveAiTested:true,twoDeviceSyncTested:true,workerDeployed:true,integrationsConnected:true,apkDeviceTested:true,ownerMergeYes:true}).status,'DONE');});
+test('owner actions listed',()=>{assert.ok(ownerActionList({}).length>=5);assert.equal(ownerActionList({supabaseCloudConfigured:true,approvalSigningSecretSet:true,liveLoginTested:true,apkDeviceTested:true,integrationsConnected:true}).length,0);});
+test('cost guard zero capital + approval',()=>{assert.equal(costGuard({proposedKes:0}).allowed,true);assert.equal(costGuard({budgetKes:1000,proposedKes:500}).allowed,false);assert.equal(costGuard({budgetKes:1000,proposedKes:500,ownerApproved:true}).allowed,true);});
+test('fraud check',()=>{assert.equal(fraudCheck({}).risk,'low');assert.equal(fraudCheck({guaranteesIncome:true,pressureDeadline:true,unverifiedIdentity:true}).risk,'high');});
+test('notification plan girl voice, no call claim',()=>{const p=notificationPlan({type:'approval_needed',summary:'Push?'});assert.equal(p.voice,'avocado_v2:isabella');assert.equal(p.realPhoneCall,false);assert.match(p.message,/Satoro Gojo/);});
+test('offline sync dedupe order',()=>{assert.deepEqual(offlineSyncPlan([{id:'b',priority:2},{id:'a',priority:1},{id:'a',priority:1}]).order,['a','b']);});
+test('export manifest no secrets',()=>{const m=exportManifest({leads:[1,2],orders:[1]});assert.equal(m.total,3);assert.equal(m.includesSecrets,false);});
+test('briefing no fake revenue',()=>{assert.equal(dailyBriefing({revenueKes:9999}).revenueVerifiedKes,null);assert.equal(dailyBriefing({revenueKes:500,revenueVerified:true}).revenueVerifiedKes,500);});
