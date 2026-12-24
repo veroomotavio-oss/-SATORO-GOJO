@@ -25,7 +25,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 
 ## Cloud workspace rollout note
 
-The revision-guarded sync implementation requires the Supabase schema migration in `docs/WORKSPACE_SYNC_MIGRATION.md` before the updated backend is deployed. A stale device receives a conflict response and keeps its local data; automatic field-level conflict resolution is not yet implemented. Do not clear local app data while a conflict is unresolved.
+The revision-guarded sync implementation requires the Supabase schema migration in `docs/WORKSPACE_SYNC_MIGRATION.md` before the updated backend is deployed. Stale writes and same-record offline edits pause cloud sync instead of overwriting either copy. The local copy remains on the device and the remote copy remains in cloud storage; automatic field-level conflict resolution is not yet implemented. Do not clear local app data while a conflict is unresolved.
 
 ## Free-first approach
 
