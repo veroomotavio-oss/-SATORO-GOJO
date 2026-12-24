@@ -79,3 +79,13 @@
 
 ### Acceptance decision
 **NOT DONE.** The latest main CI and deployment smoke checks pass, but they do not close the real-service, multi-device, Android or product/security acceptance gates.
+
+## 2026-12-24 — client API timeout hardening
+- Code commit: `c4029b65ad134187694b32accd2b70e19bd03d99`.
+- `src/gojo-api.ts` now routes app-to-backend calls through a shared `fetchWithTimeout` helper.
+- The helper aborts a request after 45 seconds, reports a user-readable timeout message, rethrows other network errors, and always clears its timer.
+- README and agent roadmap documentation were updated in commits `acb83ed96470818ebb8750fc6c9bb73c57734fd2` and `d14c1a8c2a5c7ae3c937c3dccf46c071c2ff5e2b`.
+- At the time of this entry, CI run `51536585889` for the latest documentation commit was still in progress; deployment smoke run `51536585475` was pending. The earlier code commit's validation and deployment jobs were also still in progress when last checked. No passing result is claimed for this new change yet.
+- Required follow-up: confirm backend syntax/tests, TypeScript typecheck, web export and deployment smoke pass on the final main commit. Add a focused automated client timeout test if a suitable frontend test harness is introduced.
+
+Acceptance remains **NOT DONE**.
