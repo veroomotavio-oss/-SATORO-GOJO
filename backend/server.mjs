@@ -27,10 +27,18 @@ const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
 const MAX_WORKSPACE_BODY = 1_100_000;
 
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 function send(res, status, data, origin = '') {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
+    ...SECURITY_HEADERS,
     ...(origin ? { 'access-control-allow-origin': origin, 'vary': 'Origin' } : {}),
   });
   res.end(JSON.stringify(data));
@@ -221,6 +229,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
+      ...SECURITY_HEADERS,
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-allow-headers': 'content-type, authorization, x-gojo-user-token',
       ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}),

@@ -17,6 +17,9 @@ Last verified: 2026-12-24
 - **Important verification gap:** a live HTTP request to `/health` and the web root could not be completed from the current verification environment because external DNS resolution was unavailable. Render's deployment state is confirmed, but an end-to-end HTTP smoke test is not yet confirmed. Re-run these checks from an internet-connected client before accepting the release.
 - Authentication and Supabase environment variables may be inherited from linked environment groups; the direct variable listing alone cannot confirm whether those settings are active. Verify using the app's authenticated connection screen and cloud account/sync tests.
 
+## Active improvement
+- Pull request #13: https://github.com/veroomotavio-oss/-SATORO-GOJO/pull/13 — baseline security headers on JSON responses and CORS preflight, with regression tests. Validation is pending; do not count this change as merged until CI passes and the PR is merged.
+
 ## Implemented foundation
 - Expo/React Native web and Android application shell.
 - GOJO chat, CEO planning and specialist draft generation through a backend AI gateway.
