@@ -128,3 +128,12 @@ Full requirement, current state and acceptance evidence for each:
 `docs/VISION_REQUIREMENTS_14_33.md`. All twenty are PARTIAL or MISSING
 today; none may be marked done without live evidence. Status remains
 **NOT DONE**.
+
+## Requirements 46–60 (added 2026-12-24)
+
+46 subscriptions, 47 tax, 48 reputation, 49 social, 50 affiliate,
+51 sales automation, 52 customer portal, 53 knowledge base,
+54 evaluation, 55 recovery, 56 export, 57 simulation,
+58 fraud monitoring, 59 advanced monitoring, 60 templates.
+Full text/state/evidence: `docs/VISION_REQUIREMENTS_46_60.md`.
+Requirements 34–45 tracked separately. Status remains **NOT DONE**.
