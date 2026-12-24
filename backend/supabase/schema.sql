@@ -48,7 +48,7 @@ returns table(data jsonb, updated_at timestamptz, revision bigint)
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $gojo$
 begin
   if p_user_id is null or p_data is null or jsonb_typeof(p_data) <> 'object' then
     raise exception 'A user and workspace JSON object are required.';
@@ -79,7 +79,7 @@ begin
       from public.gojo_workspaces as workspace
      where workspace.user_id = p_user_id;
 end;
-$;
+$gojo$;
 
 revoke all on function public.gojo_save_workspace(uuid, jsonb, bigint) from public, anon, authenticated;
 grant execute on function public.gojo_save_workspace(uuid, jsonb, bigint) to service_role;
