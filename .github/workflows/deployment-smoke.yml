@@ -1,0 +1,56 @@
+name: Verify deployed SATORO GOJO services
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: satoro-gojo-deployment-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Public deployment smoke checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BACKEND_URL: https://satoro-gojo-backend.onrender.com
+      WEB_URL: https://satoro-gojo-web.onrender.com
+    steps:
+      - name: Wait for backend health
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            body="$(curl --silent --fail --max-time 10 "$BACKEND_URL/health" 2>/dev/null || true)"
+            if [ -n "$body" ] && printf '%s' "$body" | jq -e '.ok == true and .service == "satoro-gojo-backend"' >/dev/null 2>&1; then
+              echo "Backend health endpoint returned the expected service identity."
+              exit 0
+            fi
+            echo "Backend not ready yet (attempt $attempt/36); retrying in 10 seconds."
+            sleep 10
+          done
+          echo "Backend health check did not pass before timeout." >&2
+          exit 1
+
+      - name: Wait for web application
+        shell: bash
+        run: |
+          set -euo pipefail
+          page_file="$(mktemp)"
+          trap 'rm -f "$page_file"' EXIT
+          for attempt in $(seq 1 36); do
+            status="$(curl --silent --location --output "$page_file" --write-out '%{http_code}' --max-time 20 "$WEB_URL/" 2>/dev/null || true)"
+            if [ "$status" = "200" ] && [ -s "$page_file" ] && grep -Eiq '<!doctype html|<html' "$page_file"; then
+              echo "Web root returned an HTML application document."
+              exit 0
+            fi
+            echo "Web application not ready yet (attempt $attempt/36); retrying in 10 seconds."
+            sleep 10
+          done
+          echo "Web application smoke check did not pass before timeout." >&2
+          exit 1
