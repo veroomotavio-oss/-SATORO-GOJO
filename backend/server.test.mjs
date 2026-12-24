@@ -572,7 +572,12 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
   const searchRequests = [];
   const searchMock = http.createServer(async (req, res) => {
     searchRequests.push({ url: req.url, token: req.headers['x-subscription-token'] });
+    const query = new URL(req.url, 'http://localhost').searchParams.get('q') || '';
     res.writeHead(200, { 'content-type': 'application/json' });
+    if (query.includes('service 2')) {
+      res.end(JSON.stringify({ web: { results: [{ title: 'Oversized response', url: 'https://research.example.org/large', description: 'x'.repeat(310_000) }] } }));
+      return;
+    }
     res.end(JSON.stringify({ web: { results: [
       {
         title: 'Local service market overview',
@@ -610,10 +615,13 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
     });
     const data = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(data.discovery.researchStatus, 'sources_found');
+    assert.equal(data.discovery.researchStatus, 'partial');
     assert.equal(data.discovery.opportunities.length, 3);
-    for (const opportunity of data.discovery.opportunities) {
-      assert.equal(opportunity.research.status, 'sources_found');
+    const withSources = data.discovery.opportunities.filter(opportunity => opportunity.research.status === 'sources_found');
+    const unavailable = data.discovery.opportunities.filter(opportunity => opportunity.research.status === 'unavailable');
+    assert.equal(withSources.length, 2);
+    assert.equal(unavailable.length, 1);
+    for (const opportunity of withSources) {
       assert.equal(opportunity.research.provider, 'Brave Search');
       assert.equal(opportunity.research.sources.length, 1);
       assert.equal(opportunity.research.sources[0].publisher, 'research.example.org');
@@ -621,6 +629,8 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
       assert.equal(opportunity.research.sources[0].excerpt, 'Public market context for small service providers.');
       assert.ok(Number.isFinite(Date.parse(opportunity.research.retrievedAt)));
     }
+    assert.equal(unavailable[0].research.sources.length, 0);
+    assert.match(unavailable[0].research.note, /unverified hypothesis/i);
     assert.equal(searchRequests.length, 3);
     assert.ok(searchRequests.every(item => item.token === 'test-brave-key'));
     assert.ok(searchRequests.every(item => new URL(item.url, 'http://localhost').searchParams.get('country') === 'QA'));
