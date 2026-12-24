@@ -9,7 +9,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Project creation, prioritized task queues and task completion tracking.
 - Research and business notes.
 - GOJO AI chat, structured CEO planning and specialist-role draft generation.
-- All app-to-backend requests, including AI Connection health, authenticated status and live provider tests, use a shared bounded 45-second timeout and return a clear retry message instead of waiting indefinitely on stalled network requests.
+- All app-to-backend requests, including AI Connection health, authenticated status and live provider tests, use a shared bounded 45-second timeout that remains active through response-body JSON reading and returns a clear retry message instead of waiting indefinitely on stalled network requests.
 - Customer/lead records, a manual cashbook and an owner approval register.
 - Local workspace persistence.
 - Backend browser security headers: `nosniff`, frame denial, no-referrer policy and disabled camera/microphone/geolocation permissions on API responses and successful CORS preflight.
