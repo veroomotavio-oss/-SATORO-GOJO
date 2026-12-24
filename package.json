@@ -12,7 +12,7 @@
     "build:android": "eas build --platform android --profile preview",
     "backend:start": "node backend/server.mjs",
     "test:backend": "node --test backend/server.test.mjs",
-    "test": "node --test backend/server.test.mjs src/account-validation.test.mjs src/discovery-evidence.test.mjs src/business-builder.test.mjs src/workforce.test.mjs src/project-tasks.test.mjs src/sales-crm.test.mjs src/finance.test.mjs src/marketing.test.mjs src/supply-chain.test.mjs src/analytics.test.mjs src/operations.test.mjs src/integrations.test.mjs src/security-backup.test.mjs"
+    "test": "node --test backend/server.test.mjs src/account-validation.test.mjs src/discovery-evidence.test.mjs src/business-builder.test.mjs src/workforce.test.mjs src/project-tasks.test.mjs src/sales-crm.test.mjs src/finance.test.mjs src/marketing.test.mjs src/supply-chain.test.mjs src/analytics.test.mjs src/operations.test.mjs src/integrations.test.mjs src/security-backup.test.mjs src/worker-runtime.test.mjs src/integration-executors.test.mjs src/capabilities.test.mjs src/rate-limit.test.mjs src/backup-crypto.test.mjs src/research-provider.test.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
