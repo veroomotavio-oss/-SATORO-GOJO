@@ -266,6 +266,7 @@ test('portal view exposes only granted, own-customer, non-secret data', () => {
     token: TOKEN, createdAt: '2026-12-24T00:00:00Z',
   });
   const view = buildPortalView(access, {
+    token: TOKEN,
     at: '2026-12-24T01:00:00Z',
     demo: { businessId: 'b1', customerId: 'c1', title: 'Hidden demo' },
     invoices: [
@@ -281,7 +282,8 @@ test('portal view exposes only granted, own-customer, non-secret data', () => {
   assert.equal(view.views.invoices[0].total, 5000);
   assert.equal('apiKey' in view.views.invoices[0], false);
   assert.deepEqual(view.views.invoices[0].nested, { ok: 1 });
-  const expired = buildPortalView(access, { at: '2027-02-01T00:00:00Z', invoices: [] });
+  const expired = buildPortalView(access, { token: TOKEN, at: '2027-02-01T00:00:00Z', invoices: [] });
+  assert.equal(buildPortalView(access, { at: '2026-12-24T01:00:00Z', invoices: [] }).allowed, false);
   assert.equal(expired.allowed, false);
 });
 

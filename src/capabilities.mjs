@@ -774,6 +774,7 @@ export function createPortalAccess(input = {}) {
 export function portalAccessStatus(record, at) {
   if (!isRecord(record) || !/^[0-9a-f]{64}$/.test(record.tokenHash ?? '')) return 'invalid';
   if (record.revokedAt) return 'revoked';
+  if (!Number.isFinite(parseMs(record.expiresAt))) return 'invalid';
   if (parseMs(iso(at)) >= parseMs(record.expiresAt)) return 'expired'; // expiry is exclusive
   if (record.maxUses != null && record.useCount >= record.maxUses) return 'exhausted';
   return 'active';
@@ -812,10 +813,12 @@ export function revokePortalAccess(record, at) {
 
 /** Rotate: revoke the old record, mint a fresh one with the same scope. */
 export function rotatePortalAccess(record, { id, token, tokenHash, ttlHours, at } = {}) {
+  if (id === record.id) throw new TypeError('rotated portal access needs a new id');
   const access = createPortalAccess({
     id, businessId: record.businessId, customerId: record.customerId, views: record.views,
     token, tokenHash, ttlHours, createdAt: at,
   });
+  if (access.tokenHash === record.tokenHash) throw new TypeError('rotated portal access needs a new token');
   return Object.freeze({ revoked: revokePortalAccess(record, at), access });
 }
 
@@ -838,10 +841,10 @@ function sanitizePortalData(value) {
  * matching this business+customer, secret-like fields stripped. Items that
  * do not carry matching businessId/customerId are dropped, never guessed.
  */
-export function buildPortalView(record, { at, demo = null, invoices = [], progress = [] } = {}) {
-  const status = portalAccessStatus(record, at);
-  if (status !== 'active') {
-    return Object.freeze({ allowed: false, reason: `portal access is ${status}`, views: Object.freeze({}) });
+export function buildPortalView(record, { at, token, demo = null, invoices = [], progress = [] } = {}) {
+  const decision = verifyPortalAccess(record, { token, at });
+  if (!decision.allowed) {
+    return Object.freeze({ allowed: false, reason: decision.reason, views: Object.freeze({}) });
   }
   const mine = (item) => isRecord(item) && item.businessId === record.businessId && item.customerId === record.customerId;
   const views = {};

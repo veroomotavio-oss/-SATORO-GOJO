@@ -31,7 +31,7 @@ function inPeriod(record, period) {
 }
 
 const belongs = (record, businessId) =>
-  !businessId || record.businessId === businessId || record.businessId == null;
+  !businessId || record.businessId === businessId;
 
 /**
  * Metrics for one business from its real records.
@@ -58,8 +58,8 @@ export function computeBusinessMetrics(input = {}) {
     if (typeof entry.id === 'string') evidenceRefs.push(entry.id);
   }
 
-  const completedOrders = orders.filter((o) => !o.status || ['completed', 'paid', 'delivered', 'fulfilled'].includes(String(o.status).toLowerCase()));
-  const orderValue = completedOrders.reduce((sum, o) => sum + (finite(o.amount) ?? 0), 0);
+  const completedOrders = orders.filter((o) => o.status && ['completed', 'paid', 'delivered', 'fulfilled'].includes(String(o.status).toLowerCase()));
+  const orderValue = completedOrders.reduce((sum, o) => sum + Math.max(0, finite(o.amount) ?? 0), 0);
   for (const o of orders) {
     sourceBreakdown[classifySource(o)] += 1;
     if (typeof o.id === 'string') evidenceRefs.push(o.id);

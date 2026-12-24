@@ -51,7 +51,7 @@ export default function ChecklistScreen() {
       </Panel>
       <Panel title="COMPLETED">
         <Item title="Tasks completed" detail={completedTasks + ' of ' + ws.tasks.length + ' recorded tasks'} tag="REAL DATA" />
-        <Item title="Recorded revenue / expenses" detail={'KES ' + metrics.revenue.toFixed(2) + ' / KES ' + metrics.expenses.toFixed(2) + ' (' + metrics.sourceLabel + ' records only, never invented)'} tag="ANALYTICS" />
+        <Item title="Recorded revenue / expenses" detail={metrics.revenue.toFixed(2) + ' / ' + metrics.expenses.toFixed(2) + ' (' + metrics.sourceLabel + ' records only, never invented)'} tag="ANALYTICS" />
       </Panel>
       <Panel title="SLICES 1–14">
         {SLICES.map((s) => <Item key={s} title={s} detail="Logic + tests in repo. See docs/SLICE_01_VERIFICATION.md and slice docs for verified vs incomplete." tag="IN PROGRESS" />)}
@@ -62,7 +62,7 @@ export default function ChecklistScreen() {
           : <Empty text="No module records yet. CRM, finance, marketing, supply, workforce and operations records save here and sync with your workspace." />}
       </Panel>
       <Panel title="OFFICIAL INTEGRATIONS">
-        {integrations.map((i) => <Item key={i.id} title={i.label} detail={'Official route: ' + i.officialRoute + '. Never shown connected without verified official connection.'} tag={String(i.status).toUpperCase()} />)}
+        {integrations.map((i) => <Item key={i.id} title={i.label} detail={'Official route: ' + i.officialRoute + '. Never shown connected without verified official connection.'} tag={String(i.connection?.label || i.status).toUpperCase()} />)}
       </Panel>
       <Panel title="VOICE / ALARM / PORTAL CAPABILITIES">
         {capabilities.map((c) => <Item key={c.id} title={c.label} detail={(c.nextOwnerAction || c.label_detail) + ' Delivery is not claimed until device-tested.'} tag={c.state.replace(/_/g, ' ').toUpperCase()} />)}

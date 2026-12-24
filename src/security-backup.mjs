@@ -21,7 +21,7 @@ const reqString = (v, name) => {
 export const WORKSPACE_EXPORT_VERSION = 1;
 export const WORKSPACE_COLLECTIONS = Object.freeze([
   'opportunities', 'projects', 'tasks', 'notes', 'customers', 'financeEntries', 'approvals',
-  'businesses', 'auditLog', 'usageLedger', 'handoffs', 'consentRecords', 'deletionRecords',
+  'businesses', 'auditLog', 'moduleRecords', 'deletedNoteIds', 'usageLedger', 'handoffs', 'consentRecords', 'deletionRecords',
 ]);
 export const MAX_IMPORT_BYTES = 5_000_000;
 
@@ -62,6 +62,14 @@ export function validateWorkspaceExport(input) {
   for (const key of findSecretKeys(envelope.data)) errors.push(`secret-like field in import: ${key}`);
   for (const [key, value] of Object.entries(envelope.data)) {
     if (!WORKSPACE_COLLECTIONS.includes(key)) { errors.push(`unknown collection: ${key}`); continue; }
+    if (key === 'moduleRecords') {
+      if (!isRecord(value) || Object.values(value).some((v) => !Array.isArray(v))) errors.push('moduleRecords must be an object of arrays');
+      continue;
+    }
+    if (key === 'deletedNoteIds') {
+      if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) errors.push('deletedNoteIds must be an array of strings');
+      continue;
+    }
     if (!Array.isArray(value)) { errors.push(`${key} must be an array`); continue; }
     const ids = new Set();
     for (const record of value) {
@@ -83,7 +91,7 @@ export function importWorkspace(input) {
   const result = validateWorkspaceExport(input);
   if (!result.ok) return { ok: false, errors: result.errors, data: null, recordCounts: null };
   const recordCounts = Object.fromEntries(
-    Object.entries(result.envelope.data).map(([k, v]) => [k, v.length]),
+    Object.entries(result.envelope.data).map(([k, v]) => [k, Array.isArray(v) ? v.length : Object.values(v).reduce((n, a) => n + a.length, 0)]),
   );
   return { ok: true, errors: [], data: result.envelope.data, recordCounts, exportedAt: result.envelope.exportedAt ?? null };
 }
@@ -97,7 +105,7 @@ export function createBackupRecord({ id, envelope, destination = 'owner_device',
   return {
     id, destination, createdAt: nowIso(at),
     checksum: envelope.checksum,
-    recordCounts: Object.fromEntries(Object.entries(envelope.data).map(([k, v]) => [k, v.length])),
+    recordCounts: Object.fromEntries(Object.entries(envelope.data).map(([k, v]) => [k, Array.isArray(v) ? v.length : Object.values(v).reduce((n, a) => n + a.length, 0)])),
     restoreDrill: null, // a backup is unproven until a drill passes
   };
 }
