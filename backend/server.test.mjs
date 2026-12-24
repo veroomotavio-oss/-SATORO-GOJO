@@ -620,6 +620,15 @@ test('cloud workspace rejects stale revisions and accepts the current revision',
     assert.equal(initial.status, 200);
     assert.equal(initialData.revision, 4);
 
+    const missingRevision = await fetch(url + '/api/workspace', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ data: { projects: [{ id: 'missing-revision', name: 'Must not save' }] } }),
+    });
+    assert.equal(missingRevision.status, 400);
+    assert.equal(revision, 4);
+    assert.equal(storedData.projects[0].id, 'existing-project');
+
     const stale = await fetch(url + '/api/workspace', {
       method: 'POST',
       headers,
