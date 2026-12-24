@@ -31,7 +31,7 @@ Set these on the server/hosting provider, never inside the Android app:
 | `GEMINI_BASE_URL` | Gemini API base URL; defaults to https://generativelanguage.googleapis.com/v1beta |
 | `AI_MODEL` | Model identifier required for AI requests; use a model supported by the selected provider |
 | `AI_FALLBACK_MODEL` | Optional Gemini fallback model |
-| `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
+| `ALLOWED_ORIGINS` | Required comma-separated exact HTTPS origins for browser access. Unlisted browser origins (and all browser origins when unset) are rejected; native app requests without an Origin header continue to work. Never use `*`. |
 | `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |
 | `SUPABASE_ANON_KEY` | Supabase publishable/anon key used for email-password authentication and user-token validation |
 | `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend for user-scoped workspace records and specialist run history; never put it in the app or GitHub |
@@ -114,6 +114,6 @@ All external actions still require official integrations, user-granted permissio
 
 ## Deployment
 
-Deploy this folder to a Node.js 20+ host that supports persistent HTTP services. Configure the environment variables in the host dashboard, then use the public HTTPS service URL in the app's AI Connection screen.
+Deploy this folder to a Node.js 20+ host that supports persistent HTTP services. Configure the environment variables in the host dashboard, then use the public HTTPS service URL in the app's AI Connection screen. For web builds, set `ALLOWED_ORIGINS` to the exact HTTPS origin(s) of the deployed web app, comma-separated. Browser requests are denied unless their origin is explicitly listed.
 
 This is an initial backend foundation, not a complete production security review. Before public launch, add persistent rate limiting, monitoring, backup/restore drills, account recovery review and stricter origin policy.
