@@ -41,9 +41,11 @@ export function fraudCheck(input = {}) {
 
 export function notificationPlan(event = {}) {
   const urgent = ['business_reply','website_lead','approval_needed','payment_interest','trend_alert'].includes(event.type);
+  const sleeping = event.sleeping === true || event.quietHours === true;
   return {
     urgent,
-    alarm: urgent,
+    alarm: urgent && !sleeping,
+    queuedSilently: urgent && sleeping,
     alarmLabel: urgent ? 'Satoro approval needed' : null,
     voice: ASSISTANT.alertVoice,
     phrase: ASSISTANT.alertPhrase,

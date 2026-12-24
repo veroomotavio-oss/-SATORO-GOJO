@@ -3,6 +3,7 @@ import { useWorkspace } from '../src/workspace';
 import { Empty, Item, Page, Panel } from '../src/ui';
 import { summarizeModules } from '../src/module-wiring.mjs';
 import { releaseReadiness } from '../src/release-readiness.mjs';
+import { briefingReport } from '../src/owner-batch.mjs';
 
 export default function ModulesScreen() {
   const ws = useWorkspace();
@@ -14,11 +15,19 @@ export default function ModulesScreen() {
     () => releaseReadiness({ moduleRecords: ws.moduleRecords, workspace: { approvals: ws.approvals, tasks: ws.tasks }, checks: { supabaseCloudConfigured: ws.cloudStatus === 'synced' } }),
     [ws.moduleRecords, ws.approvals, ws.tasks, ws.cloudStatus],
   );
+  const briefing = useMemo(
+    () => briefingReport(ws.moduleRecords, { approvals: ws.approvals, tasks: ws.tasks }),
+    [ws.moduleRecords, ws.approvals, ws.tasks],
+  );
   return (
     <Page kicker="SATORO MODULES" title="Modules" subtitle="CRM, finance, marketing, supply, workforce and operations wired into one real-data view. Status NOT DONE until verified end to end.">
       <Panel title="RELEASE READINESS">
         <Item title={'Status: ' + readiness.status.replace('_', ' ')} detail={readiness.missingGates.length ? 'Missing gates: ' + readiness.missingGates.join(', ') + '. DONE only when every gate is verified true.' : 'All gates verified.'} tag={readiness.canMerge ? 'CAN MERGE' : 'NOT DONE'} />
         {readiness.ownerActions.map((a) => <Item key={a.id} title={a.label} detail="Owner basic action required. No secret is ever sent in chat." tag="OWNER" />)}
+      </Panel>
+      <Panel title="BRIEFING (REAL RECORDS ONLY)">
+        {briefing.lines.map((l) => <Item key={l} title={l} detail="Recorded data only. Revenue is not claimed until verified. No alarms while owner is sleeping." tag="BRIEFING" />)}
+        <Item title={briefing.closing} detail="Basic yes/no approvals only. Nothing is sent, posted or spent from this screen." tag="SATORO" />
       </Panel>
       <Panel title="NEXT ACTIONS">
         {summary.nextActions.length
