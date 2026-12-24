@@ -178,3 +178,11 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Added a regression case with a token that has the same JavaScript character length as the configured token but a different UTF-8 byte length. It must return HTTP 401, not a server error.
 - Validation and deployment smoke checks for this change are pending.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — Unicode authentication regression fixture corrected
+- Regression-test follow-up commit: `7be86a23c7b11b5647eef0b1c05525d2e7885759`.
+- The first regression fixture used an emoji in an HTTP Authorization header. CI correctly exposed that Fetch's HTTP header implementation rejects surrogate-pair characters before the request reaches the backend, so the test was testing the client header restriction rather than the backend authentication behavior.
+- Replaced it with a Latin-1 character (`é`) that is valid in the HTTP ByteString header API but expands to multiple UTF-8 bytes when the server converts the received value. This preserves the intended same-JavaScript-character-count / different-UTF-8-byte-count regression scenario.
+- The backend byte-length comparison fix remains unchanged. Re-run the complete test suite and deployment smoke on latest main before treating this regression as verified.
+- Acceptance remains **NOT DONE**.
