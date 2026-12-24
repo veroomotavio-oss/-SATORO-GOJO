@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest code checkpoint: `7be86a23c7b11b5647eef0b1c05525d2e7885759`. Validation run `51540252290` passed on this exact code commit, including the corrected Unicode bearer-token regression test. Current main documentation checkpoint: `1b4f9ba879716c5c945ce4354ad0dd84a395ef09`. Latest-main validation run `51540668781` passed on that exact main commit: backend syntax, complete backend tests, TypeScript typecheck and Expo web export. Latest-main deployment smoke run `51540668829` also passed on that exact commit; its public backend-health and web-application checks both completed successfully.
+- Latest verified main checkpoint: `fa645cdfa46a48ae6b401637b8e88e47d4be1934`. Validation run `51541548622` passed on this exact commit: backend syntax, complete backend tests, TypeScript typecheck and Expo web export. Deployment smoke run `51541548860` passed on the same commit: public backend health and web application checks both succeeded. Render independently reports both `satoro-gojo-backend` and `satoro-gojo-web` deployed and live on this exact commit (backend deploy `dep-dcmd3ebj19hs7381rblg`; web deploy `dep-dcmd3eaqpg3c739b864g`).
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -205,3 +205,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - These are automated code and public endpoint smoke checks only. They do not establish a real authenticated AI call, live account use, cloud sync being enabled, successful two-device conflict recovery, Android APK/device acceptance, live market-source verification or autonomous external business operations.
 - Open acceptance issues: #14 cloud sync multi-device acceptance; #15 live source-backed market research; #16 EAS Android build and physical-device acceptance; #23 real production AI provider and authenticated client flows.
 - Current release decision: **NOT DONE**. Keep the product status open until each applicable release gate has direct evidence.
+
+
+## 2026-12-24 — live Render deployment confirmed for latest main
+- Render workspace inspection confirmed the backend service `satoro-gojo-backend` and web service `satoro-gojo-web` are not suspended and both latest deployments are `live` on commit `fa645cdfa46a48ae6b401637b8e88e47d4be1934`.
+- Backend deployment: `dep-dcmd3ebj19hs7381rblg`; web deployment: `dep-dcmd3eaqpg3c739b864g`.
+- Render's direct backend environment-variable name listing returned `AI_API_KEY`, `AI_BASE_URL`, `AI_FALLBACK_MODEL`, `AI_MODEL`, `AI_PROVIDER`, and `ALLOWED_ORIGINS`. The listing does not expose values and excludes variables inherited from linked environment groups.
+- The direct listing did not show `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, or `GOJO_ACCESS_TOKEN`. Because linked environment groups are excluded from this listing, this alone is not proof those variables are absent from the effective runtime. The latest deployment smoke passed its public health check; verify the effective `cloudConfigured` and `authenticationConfigured` health fields before changing the existing cloud/auth status claims.
+- No environment variables, credentials, secrets, or production settings were changed.
+- Release status remains **NOT DONE**: live deployment and smoke checks do not prove authenticated AI flows, cloud multi-device acceptance, Android APK/device acceptance, live research, autonomous operations, integrations or production security/backup readiness.
