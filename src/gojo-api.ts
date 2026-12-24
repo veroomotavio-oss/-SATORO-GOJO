@@ -38,6 +38,17 @@ export async function fetchGojoWithTimeout(url: string, init: RequestInit = {}):
 }
 
 
+async function readGojoResponseData(response: Response): Promise<any> {
+  try {
+    return await response.json();
+  } catch {
+    if (response.ok) {
+      throw new Error('The server returned an invalid or incomplete response. Please try again.');
+    }
+    return {};
+  }
+}
+
 function getBackendError(data: any, fallback: string) {
   const message = typeof data?.error === 'string' ? data.error : fallback;
   const provider = data?.providerError;
@@ -79,7 +90,7 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ message, history: history.slice(-12) }),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not complete that request.'));
   if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('The AI server returned an empty response.');
   return data.reply.trim();
@@ -95,7 +106,7 @@ export async function discoverGojoOpportunities(context = 'Prioritize zero-capit
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
   if (!token) throw new Error('Add your backend access token in AI Connection first.');
   const response = await fetchGojoWithTimeout(url + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+token}, body:JSON.stringify({context}) });
-  const data = await response.json().catch(()=>({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data,'GOJO could not discover opportunities.'));
   if (!data.discovery || !Array.isArray(data.discovery.opportunities) || data.discovery.opportunities.length !== 3) throw new Error('The discovery service returned an invalid result.');
   return data.discovery as GojoDiscovery;
@@ -113,7 +124,7 @@ export async function createGojoPlan(goal: string): Promise<GojoPlan> {
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ goal }),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not create a plan.'));
   if (!data.plan || !Array.isArray(data.plan.workstreams)) throw new Error('The planning service returned an invalid plan.');
   return data.plan as GojoPlan;
@@ -146,7 +157,7 @@ export async function executeGojoPlan(goal: string, workstreams: GojoWorkstream[
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ goal, workstreams }),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data, 'GOJO could not execute the work plan.'));
   if (!data.run || !Array.isArray(data.run.agentResults)) throw new Error('The execution service returned an invalid result.');
   const run: GojoExecutionRun = {
@@ -206,7 +217,7 @@ async function cloudRunsRequest(method: 'GET' | 'POST', run?: GojoExecutionRun) 
       response = await send(accessToken);
     }
   }
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data, 'Cloud agent history request failed.'));
   return data;
 }
@@ -244,7 +255,7 @@ async function accountRequest(path: string, email: string, password: string) {
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok && response.status !== 202) throw new Error(getBackendError(data, 'Cloud account request failed.'));
   return data as { accessToken?: string; refreshToken?: string | null; needsEmailConfirmation?: boolean; message?: string; user?: { id: string; email: string } | null };
 }
@@ -267,7 +278,7 @@ async function refreshCloudAccessToken(): Promise<string | null> {
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ refreshToken }),
   });
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok || typeof data.accessToken !== 'string') return null;
   await setSecureItem(ACCOUNT_ACCESS_TOKEN_KEY, data.accessToken);
   if (typeof data.refreshToken === 'string') await setSecureItem(ACCOUNT_REFRESH_TOKEN_KEY, data.refreshToken);
@@ -292,7 +303,7 @@ async function cloudWorkspaceRequest(path: string, accessToken: string, method: 
     const renewed = await refreshCloudAccessToken();
     if (renewed) response = await send(renewed);
   }
-  const data = await response.json().catch(() => ({}));
+  const data = await readGojoResponseData(response);
   if (!response.ok) throw new Error(getBackendError(data, method === 'GET' ? 'Could not load cloud workspace.' : 'Could not save cloud workspace.'));
   return data;
 }
