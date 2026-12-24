@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest verified code checkpoint: `69ecf6d60da7419c92ce9357b12c4a2c6f7aa415`. Validation run `51539145146` and deployment smoke run `51539145150` both passed on this exact commit. The subsequent documentation-only commit records this evidence; see the latest verification entry.
+- Latest code checkpoint: `7be86a23c7b11b5647eef0b1c05525d2e7885759`. Validation run `51540252290` passed on this exact code commit, including the corrected Unicode bearer-token regression test. Latest-main validation run `51540285742` also passed on documentation-only main commit `2d05c4177656d15f98ed0b8bd49c7d8b7bf8c6fa`. Deployment smoke run `51540285776` for that latest-main commit was still queued at the time of this update; do not claim it passed until checked.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -186,3 +186,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Replaced it with a Latin-1 character (`é`) that is valid in the HTTP ByteString header API but expands to multiple UTF-8 bytes when the server converts the received value. This preserves the intended same-JavaScript-character-count / different-UTF-8-byte-count regression scenario.
 - The backend byte-length comparison fix remains unchanged. Re-run the complete test suite and deployment smoke on latest main before treating this regression as verified.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — Unicode bearer-token regression verified by CI
+- Corrected test fixture commit: `7be86a23c7b11b5647eef0b1c05525d2e7885759`; latest-main documentation checkpoint before this status update: `2d05c4177656d15f98ed0b8bd49c7d8b7bf8c6fa`.
+- Validation run [51540252290](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540252290) passed on the exact code commit. Backend syntax, backend tests (including the Unicode byte-length regression), TypeScript typecheck and Expo web export all passed.
+- Latest-main validation run [51540285742](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540285742) also passed on the exact documentation checkpoint.
+- Deployment smoke run [51540285776](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540285776) was queued and had not started when this entry was prepared. Recheck the newest main commit's deployment smoke before treating the latest deployment as verified.
+- The auth fix compares UTF-8 byte buffers safely before `timingSafeEqual`; the regression case uses a header-compatible Latin-1 character with a different UTF-8 byte length and expects HTTP 401 rather than a server error.
+- Acceptance remains **NOT DONE**; real account/AI, production cloud sync and multi-device, Android APK/device, live research, autonomous operations, integrations and production security/operations gates remain open.
