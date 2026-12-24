@@ -78,7 +78,7 @@ jobs:
           if (typeof artifactUrl !== 'string') throw new Error('EAS build details did not include a downloadable artifact URL.');
           const url = new URL(artifactUrl);
           if (url.protocol !== 'https:' || url.username || url.password) throw new Error('EAS returned an invalid artifact URL.');
-          fs.appendFileSync(process.env.GITHUB_ENV, 'BUILD_ARTIFACT_URL=' + artifactUrl + '\\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'BUILD_ARTIFACT_URL=' + artifactUrl + '\n');
           NODE
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
