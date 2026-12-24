@@ -1,0 +1,13 @@
+export function exportWorkspace(ws?:Record<string,unknown>):any;
+export function exportCsv(records?:any[]):string;
+export const TEMPLATES:any[]; export function renderTemplate(id:string,vars?:Record<string,unknown>):any;
+export function searchKnowledge(notes?:any[],q?:string):any[];
+export function registryReminders(items?:any[],today?:Date):any[];
+export function affiliateCommission(sales?:any[],partners?:any[]):any[];
+export function reputationSummary(feedback?:any[]):any;
+export function simulate(input?:any):any; export function evaluateScenarios(results?:any[]):any;
+export function taxReport(entries?:any[]):any; export function portalPreview(customer?:any,records?:any):any;
+export const WORKER_JOB_TYPES:string[]; export function planWorkerJob(type:string,payload?:any):any;
+export function ceoLoop(opportunity?:any):any; export function queueNotification(n?:any,now?:Date,sleeping?:boolean):any;
+export function backupDrill(exported?:any):any; export function fraudFlags(txns?:any[]):any[];
+export function esc(s:unknown):string;
