@@ -148,3 +148,14 @@ Acceptance remains **NOT DONE**.
 - Each connection attempt resets its server-reachability indicator, and the catch path uses request-local health-check state to avoid stale React state affecting the current result.
 - Latest-main CI and deployment smoke checks have not yet been confirmed for this change.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — AI Connection success-state validation verified
+- Code commit: `837deb0335e88805b8eb4b8d4ba6effa26d73830`.
+- Validation run [51539145146](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51539145146) passed on the exact code commit.
+- Deployment smoke run [51539145150](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51539145150) passed on the exact same code commit.
+- Backend syntax check, all backend tests, TypeScript typecheck and Expo web export passed. Backend health and web application availability smoke checks passed.
+- The connection screen now requires explicit authenticated-session confirmation and a structured positive AI test result (`ok: true`, provider and model) before displaying success.
+- The connection attempt resets reachability state and uses a local health-check flag to avoid stale state from previous attempts.
+- Real authenticated account flows, actual model requests from the app, cloud sync and Android physical-device acceptance remain unverified.
+- Acceptance decision: **NOT DONE**.
