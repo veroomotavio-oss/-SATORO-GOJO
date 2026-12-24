@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest verified main checkpoint: `7a3188b90e4430c023c4d2d8f9649627615c6796` (documentation-only commit linking outstanding acceptance issues). The latest code implementation checkpoint is the code merged before this documentation commit.
+- Latest verified main checkpoint: `02590b9fd7a833ebbb99eca38769ff3f3f3a59db`. Validation run `51537454393` and deployment smoke run `51537454479` both passed on this exact commit. This supersedes the older checkpoint references below; see the latest verification entry for the exact scope.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -140,3 +140,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - This protects discovery, planning, specialist execution, account, cloud workspace and cloud-run flows from interpreting unreadable success bodies as empty/default data.
 - Code commit: `086eeefdd8563656b0220b6424d2349f694ee07e`.
 - CI and deployment verification are pending for this commit. Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — latest client response hardening verified
+- Latest main commit: `02590b9fd7a833ebbb99eca38769ff3f3f3a59db`.
+- Validation workflow [51537454393](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51537454393) passed on the exact commit.
+- Deployment smoke workflow [51537454479](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51537454479) passed on the exact same commit.
+- This verifies the repository validation suite and deployed backend/web smoke checks for the latest code. It does not prove real authenticated AI usage, production cloud sync, an Android APK/device install, or external business operations.
+- The latest response-body timeout and incomplete-success-response safeguards are included in this verified checkpoint. Earlier entries below that describe these changes as pending are superseded by this entry.
+- Acceptance remains **NOT DONE**. Open real-world gates remain tracked in issues #14, #15, #16 and #23, plus the operational/security roadmap.
