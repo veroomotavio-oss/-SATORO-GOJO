@@ -56,8 +56,10 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
   return data.reply.trim();
 }
 
-export type GojoDiscoveryOpportunity = { title:string; audience:string; problem:string; idea:string; startupCost:string; zeroCapitalPath:string; validationSteps:string[]; risks:string[]; evidenceNeeded:string[] };
-export type GojoDiscovery = { summary:string; opportunities:GojoDiscoveryOpportunity[] };
+export type GojoResearchSource = { title:string; url:string; publisher:string; excerpt:string; pageAge:string|null; retrievedAt:string };
+export type GojoOpportunityResearch = { status:'sources_found'|'no_sources'|'not_configured'|'unavailable'; provider:string|null; retrievedAt:string; query:string; sources:GojoResearchSource[]; note:string };
+export type GojoDiscoveryOpportunity = { title:string; audience:string; problem:string; idea:string; startupCost:string; zeroCapitalPath:string; validationSteps:string[]; risks:string[]; evidenceNeeded:string[]; research:GojoOpportunityResearch };
+export type GojoDiscovery = { summary:string; researchStatus:'sources_found'|'partial'|'not_configured'|'no_sources'|'unavailable'; opportunities:GojoDiscoveryOpportunity[] };
 
 export async function discoverGojoOpportunities(context = 'Prioritize zero-capital business ideas that can be tested online or locally in Qatar. Do not assume the owner has startup funds.'): Promise<GojoDiscovery> {
   const { url, token } = await getBackendSettings();
