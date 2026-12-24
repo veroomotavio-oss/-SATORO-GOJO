@@ -16,6 +16,8 @@ const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lit
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const BRAVE_SEARCH_API_KEY = process.env.BRAVE_SEARCH_API_KEY || '';
+const BRAVE_SEARCH_API_URL = process.env.BRAVE_SEARCH_API_URL || 'https://api.search.brave.com/res/v1/web/search';
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -86,6 +88,76 @@ function isTimeoutError(error) {
 
 function isTransientAiError(error) {
   return isTimeoutError(error) || error instanceof TypeError;
+}
+
+async function searchMarketEvidence(query, country = 'ALL') {
+  const retrievedAt = new Date().toISOString();
+  if (!BRAVE_SEARCH_API_KEY) {
+    return { status: 'not_configured', provider: null, retrievedAt, query, sources: [], note: 'Live source search is not configured. This opportunity remains an AI-generated hypothesis.' };
+  }
+  let endpoint;
+  try {
+    endpoint = new URL(BRAVE_SEARCH_API_URL);
+  } catch {
+    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint is invalid.' };
+  }
+  const localTestEndpoint = process.env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(endpoint.hostname);
+  if (endpoint.protocol !== 'https:' && !localTestEndpoint) {
+    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint must use HTTPS.' };
+  }
+  endpoint.searchParams.set('q', query.slice(0, 600));
+  endpoint.searchParams.set('count', '5');
+  endpoint.searchParams.set('country', /^[A-Z]{2}$/.test(country) ? country : 'ALL');
+  endpoint.searchParams.set('search_lang', 'en');
+  endpoint.searchParams.set('safesearch', 'moderate');
+  endpoint.searchParams.set('text_decorations', 'false');
+  try {
+    const response = await fetch(endpoint, {
+      headers: { accept: 'application/json', 'x-subscription-token': BRAVE_SEARCH_API_KEY },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const raw = await response.text();
+    if (Buffer.byteLength(raw, 'utf8') > 300_000) throw new Error('Research response exceeded the allowed size.');
+    if (!response.ok) {
+      const status = response.status;
+      return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: status === 429 ? 'The research provider rate limit or quota was reached.' : 'The research provider did not return results (HTTP ' + status + ').' };
+    }
+    const payload = JSON.parse(raw || '{}');
+    const results = Array.isArray(payload?.web?.results) ? payload.web.results.slice(0, 5) : [];
+    const sources = results.map(result => {
+      if (!result || typeof result.title !== 'string' || typeof result.url !== 'string') return null;
+      let sourceUrl;
+      try { sourceUrl = new URL(result.url); } catch { return null; }
+      if (sourceUrl.protocol !== 'https:' || sourceUrl.username || sourceUrl.password || sourceUrl.href.length > 2048) return null;
+      const excerpt = typeof result.description === 'string' ? result.description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 700) : '';
+      return {
+        title: result.title.replace(/<[^>]*>/g, '').trim().slice(0, 240),
+        url: sourceUrl.href,
+        publisher: sourceUrl.hostname.replace(/^www\./, '').slice(0, 160),
+        excerpt,
+        pageAge: typeof result.page_age === 'string' ? result.page_age.slice(0, 100) : null,
+        retrievedAt,
+      };
+    }).filter(Boolean);
+    return {
+      status: sources.length ? 'sources_found' : 'no_sources',
+      provider: 'Brave Search',
+      retrievedAt,
+      query,
+      sources,
+      note: sources.length ? 'Search results are leads for review, not proof of demand or independent verification.' : 'No usable public sources were returned. Treat this opportunity as an unverified hypothesis.',
+    };
+  } catch (error) {
+    const timeout = isTimeoutError(error);
+    return {
+      status: 'unavailable',
+      provider: 'Brave Search',
+      retrievedAt,
+      query,
+      sources: [],
+      note: timeout ? 'The research provider timed out. This opportunity remains an unverified hypothesis.' : 'The research provider could not be reached or returned invalid data. This opportunity remains an unverified hypothesis.',
+    };
+  }
 }
 
 async function fetchWithRetry(makeRequest, attempts = 2) {
