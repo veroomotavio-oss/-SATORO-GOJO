@@ -97,6 +97,22 @@ function isTransientAiError(error) {
   return isTimeoutError(error) || error instanceof TypeError;
 }
 
+async function readBoundedResponse(response, maxBytes) {
+  if (!response.body) return '';
+  const chunks = [];
+  let totalBytes = 0;
+  for await (const chunk of response.body) {
+    const buffer = Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > maxBytes) {
+      try { await response.body.cancel(); } catch {}
+      throw new Error('Research response exceeded the allowed size.');
+    }
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks, totalBytes).toString('utf8');
+}
+
 async function searchMarketEvidence(query, country = 'ALL') {
   const retrievedAt = new Date().toISOString();
   if (!BRAVE_SEARCH_API_KEY) {
@@ -123,8 +139,7 @@ async function searchMarketEvidence(query, country = 'ALL') {
       headers: { accept: 'application/json', 'x-subscription-token': BRAVE_SEARCH_API_KEY },
       signal: AbortSignal.timeout(8_000),
     });
-    const raw = await response.text();
-    if (Buffer.byteLength(raw, 'utf8') > 300_000) throw new Error('Research response exceeded the allowed size.');
+    const raw = await readBoundedResponse(response, 300_000);
     if (!response.ok) {
       const status = response.status;
       return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: status === 429 ? 'The research provider rate limit or quota was reached.' : 'The research provider did not return results (HTTP ' + status + ').' };
