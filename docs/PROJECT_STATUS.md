@@ -124,3 +124,11 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Code commit: `632ecc788acb1d6cfa5b7054c464ae600a9f4abe`.
 - The change is not verified until latest-main CI/typecheck/backend tests/web export and deployment smoke pass. No isolated client-helper test exists yet.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — live AI test response validation (verification pending)
+- Follow-up review found the live AI test caught JSON response-read failures and substituted an empty object. If a successful HTTP status arrived but its response body stalled or was unreadable, the UI could incorrectly display a successful AI test.
+- Removed that silent fallback for the live AI provider test. Response parsing failures now reach the error state instead of being reported as a successful provider test.
+- Code commit: `409c8692ed8a47ffd509e1984a705ae44d4828db`.
+- This is a correctness fix; CI/typecheck/web export and deployment smoke remain pending for the latest main commit.
+- Acceptance remains **NOT DONE**.
