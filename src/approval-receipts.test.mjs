@@ -1,0 +1,25 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { ApprovalReceiptStore } from './approval-receipts.mjs';
+const req = s => s.request({ action: 'send_dm', payload: { to: 'x', text: 'hi' }, requesterId: 'agent', ownerId: 'owner' });
+test('owner!=requester enforced', () => assert.throws(() => new ApprovalReceiptStore().request({action:'a',payload:{},requesterId:'o',ownerId:'o'})));
+test('unsigned receipt never authorizes', () => { const s=new ApprovalReceiptStore(); const r=req(s); s.decide(r.id,{byId:'owner',approve:true});
+  assert.equal(s.consume(r.id,{action:'send_dm',payload:{to:'x',text:'hi'}}).reason,'unsigned_no_signing_secret'); });
+test('signed single-use exact payload', () => { const s=new ApprovalReceiptStore({secret:'s3cret'}); const r=req(s);
+  assert.throws(()=>s.decide(r.id,{byId:'agent',approve:true}));
+  s.decide(r.id,{byId:'owner',approve:true});
+  assert.equal(s.consume(r.id,{action:'send_dm',payload:{to:'y',text:'hi'}}).reason,'payload_mismatch');
+  assert.equal(s.consume(r.id,{action:'send_dm',payload:{to:'x',text:'hi'}}).ok,true);
+  assert.equal(s.consume(r.id,{action:'send_dm',payload:{to:'x',text:'hi'}}).ok,false); });
+test('declined/expired blocked', () => { let t=0; const s=new ApprovalReceiptStore({secret:'k',now:()=>t});
+  const r=s.request({action:'a',payload:{},requesterId:'agent',ownerId:'owner',ttlMs:10}); t=20;
+  assert.throws(()=>s.decide(r.id,{byId:'owner',approve:true}),/expired/); });
+import { readFileSync } from 'node:fs';
+import { APPROVAL_RECEIPTS_TABLE_SQL } from './approval-receipts.mjs';
+test('exported SQL matches migration file, RLS + owner read, no client writes', () => {
+  const file = readFileSync(new URL('../backend/supabase/migrations/20261224161038_add_approval_receipts.sql', import.meta.url), 'utf8');
+  assert.equal(APPROVAL_RECEIPTS_TABLE_SQL.trim(), file.trim());
+  assert.match(file, /enable row level security/);
+  assert.match(file, /create policy gojo_approval_owner_read/);
+  assert.match(file, /revoke insert, update, delete/);
+  assert.doesNotMatch(file, /create policy[^;]*for (insert|update|delete)/i);
+});

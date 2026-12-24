@@ -63,7 +63,7 @@ export default function DiscoverScreen() {
             </Text>
           </View>
         ) : null}
-        {error ? <Text style={{ color: '#F0A08E', fontSize: 11, lineHeight: 17, marginTop: 10 }}>{error}</Text> : null}
+        {error ? <Text style={{ color: '#B3261E', fontSize: 11, lineHeight: 17, marginTop: 10 }}>{error}</Text> : null}
       </Panel>
 
       {discovery ? (

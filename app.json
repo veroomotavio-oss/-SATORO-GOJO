@@ -4,7 +4,7 @@
     "slug": "satoro-gojo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "scheme": "satorogojo",
     "android": {
