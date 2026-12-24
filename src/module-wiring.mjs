@@ -4,8 +4,9 @@
 
 export const ASSISTANT_IDENTITY = Object.freeze({
   name: 'Satoro',
-  alertVoice: 'avocado_v2:vd2_r8_rep5k_3155_v068_28k_g5k',
-  alertVoiceLabel: 'Sassy-style deep Australian (owner chosen 2026-12-24)',
+  alertVoice: 'avocado_v2:isabella',
+  alertPhrase: 'This is Satoro Gojo',
+  alertVoiceLabel: 'Girl voice, British polished (owner chosen 2026-12-24)',
   wakeWordClaimed: false,
   phoneCallClaimed: false,
 });

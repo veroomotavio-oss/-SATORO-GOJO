@@ -1,4 +1,4 @@
-export declare const ASSISTANT_IDENTITY: Readonly<{ name: string; alertVoice: string; alertVoiceLabel: string; wakeWordClaimed: boolean; phoneCallClaimed: boolean }>;
+export declare const ASSISTANT_IDENTITY: Readonly<{ name: string; alertVoice: string; alertPhrase: string; alertVoiceLabel: string; wakeWordClaimed: boolean; phoneCallClaimed: boolean }>;
 export declare const MODULE_COLLECTIONS: readonly { id: string; label: string; slice: number }[];
 export declare function summarizeModules(moduleRecords?: Record<string, unknown>, workspace?: Record<string, unknown>): {
   status: string;

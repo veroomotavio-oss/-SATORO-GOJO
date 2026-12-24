@@ -4,7 +4,8 @@ import { summarizeModules, ASSISTANT_IDENTITY } from './module-wiring.mjs';
 
 test('identity is Satoro with owner alert voice, no wake/call claim', () => {
   assert.equal(ASSISTANT_IDENTITY.name, 'Satoro');
-  assert.match(ASSISTANT_IDENTITY.alertVoice, /vd2_r8_rep5k/);
+  assert.equal(ASSISTANT_IDENTITY.alertVoice, 'avocado_v2:isabella');
+  assert.equal(ASSISTANT_IDENTITY.alertPhrase, 'This is Satoro Gojo');
   assert.equal(ASSISTANT_IDENTITY.wakeWordClaimed, false);
   assert.equal(ASSISTANT_IDENTITY.phoneCallClaimed, false);
 });
