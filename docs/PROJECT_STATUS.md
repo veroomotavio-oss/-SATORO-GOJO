@@ -4,23 +4,23 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main before this status-file update: `5eccc632e82de2307ae06c0c6f774f618e307ae5`.
+- Current main before this status-file update: `8f8fdee09f1d50408ca9b6e9fb85075faecd347b`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Earlier code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- Latest code/documentation checkpoint `5eccc632e82de2307ae06c0c6f774f618e307ae5` passed validation run `51532518111` (backend syntax, all backend tests, TypeScript typecheck and web export) and deployment smoke run `51532518109` (exact-commit backend health and web-root checks). Both Render services report this commit live. This checkpoint includes the dashboard cloud/local status indicator, cashbook income/expense/net-recorded metrics, account form validation and accurate Supabase setup messaging.
+- Latest code checkpoint `5eccc632e82de2307ae06c0c6f774f618e307ae5` passed validation run `51532518111` and deployment smoke run `51532518109`. The current main checkpoint `8f8fdee09f1d50408ca9b6e9fb85075faecd347b` (documentation-only follow-up) also passed validation run `51532921483` and deployment smoke run `51532921492`. Both Render services report the current main commit live. The verified code includes the dashboard cloud/local status indicator, cashbook income/expense/net-recorded metrics, account form validation and accurate Supabase setup messaging.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `5eccc632e82de2307ae06c0c6f774f618e307ae5`.
+- Render confirmed both services successfully deployed current main commit `8f8fdee09f1d50408ca9b6e9fb85075faecd347b`.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
 - The Render environment-variable listing contains AI configuration and origin settings but does not list `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`. Cloud workspace sync is therefore not enabled on this backend, despite the database migrations having been applied. The app must remain local-storage-only until these backend settings are deliberately configured.
-- The deployment smoke workflow was corrected so optional cloud sync is reported as a notice rather than treated as a mandatory deployment failure. It still requires exact backend/web commit identity plus AI/auth configuration. Latest smoke run `51532518109` passed.
+- The deployment smoke workflow was corrected so optional cloud sync is reported as a notice rather than treated as a mandatory deployment failure. It still requires exact backend/web commit identity plus AI/auth configuration. Latest smoke run `51532921492` passed.
 - The public web root's exact-commit check and authenticated account/API flows have not yet been verified from a real client.
 
 ## Supabase checkpoint
@@ -70,7 +70,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** latest validation run `51532518111` and deployment smoke run `51532518109` passed for commit `5eccc632e82de2307ae06c0c6f774f618e307ae5`; rerun after any subsequent code changes.
+1. **Current CI and deployment:** latest validation run `51532921483` and deployment smoke run `51532921492` passed for current main commit `8f8fdee09f1d50408ca9b6e9fb85075faecd347b`; rerun after any subsequent code changes.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
