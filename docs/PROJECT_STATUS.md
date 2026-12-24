@@ -116,3 +116,11 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - CI and deployment smoke workflows for this change are running/queued. Do not treat this implementation as verified until the latest-main workflow results pass.
 - Previous verified checkpoint remains `a554ecadc7da8b20b336044b058698098cfd216e` with validation run `51536665112` and deployment smoke run `51536665144` both successful.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — request timeout now covers response-body reads (verification pending)
+- Follow-up review found the earlier timeout helper cleared its timer as soon as `fetch()` returned response headers. A stalled response body could therefore still wait indefinitely.
+- Updated `fetchGojoWithTimeout` to keep the abort timer active until the JSON response body has been consumed, translate an abort during body reading into the same clear timeout error, and clear the timer after successful/failed JSON parsing or an initial fetch failure.
+- Code commit: `632ecc788acb1d6cfa5b7054c464ae600a9f4abe`.
+- The change is not verified until latest-main CI/typecheck/backend tests/web export and deployment smoke pass. No isolated client-helper test exists yet.
+- Acceptance remains **NOT DONE**.
