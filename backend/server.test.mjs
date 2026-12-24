@@ -692,4 +692,6 @@ test('workspace schema prevents authenticated direct writes around revision chec
   assert.ok(!workspaceGrants.some(line => line.includes('to authenticated') && (line.includes('insert') || line.includes('update'))));
   assert.ok(schema.includes('grant execute on function public.gojo_save_workspace(uuid, jsonb, bigint) to service_role;'));
   assert.ok(schema.includes('revoke all on function public.gojo_save_workspace(uuid, jsonb, bigint) from public, anon, authenticated;'));
+  assert.ok(schema.includes(\"security invoker\\nset search_path = ''\"));
+  assert.ok(!schema.includes('security definer'));
 });
