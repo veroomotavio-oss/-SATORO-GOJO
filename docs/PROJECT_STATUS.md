@@ -4,18 +4,18 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main before this status-file update: `09e1aa360b0f8973bf6111d9155bda6f7e5042ec`.
+- Current main before this status-file update: `b6ca6d1eb28841e051e950d44c9f1344e0fa419a`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- The current documentation/CI checkpoint `09e1aa360b0f8973bf6111d9155bda6f7e5042ec` has validation run `51530600812` and deployment smoke run `51530600769` queued/in progress at the time of this update. Do not mark these runs passed until their completed conclusions are checked.
+- Latest code checkpoint `b6ca6d1eb28841e051e950d44c9f1344e0fa419a` passed validation run `51530875251`: backend syntax, all backend tests, TypeScript typecheck and web export. Deployment smoke run `51530875305` passed both exact-commit backend health and web-root checks. Both Render services report the same code commit live.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `947876206f0c2a68ed94bc32ec79c5b9df5f6e00`; later documentation commit `09e1aa360b0f8973bf6111d9155bda6f7e5042ec` was queued for deployment at the time of this update.
+- Render confirmed both services successfully deployed commit `b6ca6d1eb28841e051e950d44c9f1344e0fa419a`.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
@@ -50,7 +50,7 @@ Post-migration checks confirmed:
 - Local-first workspace persistence.
 - Owner-scoped Supabase workspace and specialist-run history implementation, gated by backend Supabase configuration.
 - Revision-based cloud compare-and-swap writes; stale writes return HTTP 409 rather than silently overwriting newer data.
-- Operations screen for owner-confirmed cloud conflict recovery. Before replacement, both local and remote snapshots are archived on the device; the owner chooses whether to keep the device copy or use the cloud copy.
+- Operations screen for owner-confirmed cloud conflict recovery, showing counts for opportunities, projects, tasks, notes, customers, cashbook entries and approvals. Before replacement, both local and remote snapshots are archived on the device; the owner chooses whether to keep the device copy or use the cloud copy.
 - Note deletion tombstones and explicit delete-versus-edit conflict detection so an older cloud snapshot cannot silently restore a deleted note.
 - Automated tests for note tombstone merging, both delete-versus-edit conflict directions and defensive handling of older/malformed snapshots.
 - Backend authentication, bounded request handling, AI retry handling, strict browser-origin allowlisting and baseline browser security response headers.
