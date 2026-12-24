@@ -35,6 +35,7 @@ function supabaseConfigIssues() {
 }
 const SUPABASE_CONFIG_ISSUES = supabaseConfigIssues();
 const CLOUD_CONFIGURED = SUPABASE_CONFIG_ISSUES.length === 0;
+const APPROVAL_SIGNING_SECRET = (process.env.APPROVAL_SIGNING_SECRET || '').trim();
 const BRAVE_SEARCH_API_KEY = process.env.BRAVE_SEARCH_API_KEY || '';
 const BRAVE_SEARCH_API_URL = process.env.BRAVE_SEARCH_API_URL || 'https://api.search.brave.com/res/v1/web/search';
 
@@ -378,6 +379,7 @@ const server = http.createServer(async (req, res) => {
       authenticationConfigured: Boolean(ACCESS_TOKEN),
       cloudConfigured: CLOUD_CONFIGURED,
       cloudConfigIssues: SUPABASE_CONFIG_ISSUES,
+      approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32,
     }, origin);
   }
 
@@ -391,7 +393,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32 }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {

@@ -13,3 +13,13 @@ test('signed single-use exact payload', () => { const s=new ApprovalReceiptStore
 test('declined/expired blocked', () => { let t=0; const s=new ApprovalReceiptStore({secret:'k',now:()=>t});
   const r=s.request({action:'a',payload:{},requesterId:'agent',ownerId:'owner',ttlMs:10}); t=20;
   assert.throws(()=>s.decide(r.id,{byId:'owner',approve:true}),/expired/); });
+import { readFileSync } from 'node:fs';
+import { APPROVAL_RECEIPTS_TABLE_SQL } from './approval-receipts.mjs';
+test('exported SQL matches migration file, RLS + owner read, no client writes', () => {
+  const file = readFileSync(new URL('../backend/supabase/migrations/20261224161038_add_approval_receipts.sql', import.meta.url), 'utf8');
+  assert.equal(APPROVAL_RECEIPTS_TABLE_SQL.trim(), file.trim());
+  assert.match(file, /enable row level security/);
+  assert.match(file, /create policy gojo_approval_owner_read/);
+  assert.match(file, /revoke insert, update, delete/);
+  assert.doesNotMatch(file, /create policy[^;]*for (insert|update|delete)/i);
+});
