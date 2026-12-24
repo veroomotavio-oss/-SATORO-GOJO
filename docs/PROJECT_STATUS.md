@@ -4,23 +4,27 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main checkpoint before this status update: `26ef7e2c6de6a5fab4d2dd3ca9500dbf6869eda5`.
+- Current main before this status-file update: `09e1aa360b0f8973bf6111d9155bda6f7e5042ec`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
-- PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection, same-record conflict detection, safe local/remote preservation and migration documentation.
+- PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
-- Latest main CI run `51526332391` passed: backend syntax, all backend tests, TypeScript typecheck and web export.
-- Earlier PR validation runs: #21 `51525398162` and #22 `51526076267` both passed.
-- Temporary and superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
+- Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
+- The current documentation/CI checkpoint `09e1aa360b0f8973bf6111d9155bda6f7e5042ec` has validation run `51530600812` and deployment smoke run `51530600769` queued/in progress at the time of this update. Do not mark these runs passed until their completed conclusions are checked.
+- Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
-- Backend: https://satoro-gojo-backend.onrender.com — Render reports deployment `dep-dcmblf15efls73ans42g` **live** on commit `26ef7e2c6de6a5fab4d2dd3ca9500dbf6869eda5`.
-- Web: https://satoro-gojo-web.onrender.com — Render reports deployment `dep-dcmblf15efls73ans40g` **live** on commit `26ef7e2c6de6a5fab4d2dd3ca9500dbf6869eda5`.
-- Backend logs confirm the Node service started and Render reported it live.
-- Direct public HTTP smoke tests could not be completed from the available network tools. Do not treat Render's live deployment status as proof that `/health`, authenticated `/api/status`, browser loading or live provider connectivity has passed.
-- The Render services deploy from `main`; backend health-check path is `/health`.
+- Backend service: https://satoro-gojo-backend.onrender.com
+- Web service: https://satoro-gojo-web.onrender.com
+- Render confirmed both services successfully deployed commit `947876206f0c2a68ed94bc32ec79c5b9df5f6e00`; later documentation commit `09e1aa360b0f8973bf6111d9155bda6f7e5042ec` was queued for deployment at the time of this update.
+- Backend logs confirm Node started and Render reported the service live.
+- The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
+- Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
+- The Render environment-variable listing contains AI configuration and origin settings but does not list `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`. Cloud workspace sync is therefore not enabled on this backend, despite the database migrations having been applied. The app must remain local-storage-only until these backend settings are deliberately configured.
+- The deployment smoke workflow was corrected so optional cloud sync is reported as a notice rather than treated as a mandatory deployment failure. It still requires exact backend/web commit identity plus AI/auth configuration. Latest run must be checked before calling it passed.
+- The public web root's exact-commit check and authenticated account/API flows have not yet been verified from a real client.
 
 ## Supabase checkpoint
-Live project was inspected and the following migrations were applied:
+The live project was inspected and these migrations were applied:
 - `20261224061318_revoke_direct_workspace_client_writes`
 - `20261224061817_add_revision_guarded_workspace_rpc`
 
@@ -30,9 +34,10 @@ Post-migration checks confirmed:
 - `service_role` retains the required table and sequence privileges.
 - `gojo_save_workspace(uuid, jsonb, bigint)` is executable only by `service_role`, is SECURITY INVOKER and has an empty search_path.
 - A service-role stale-revision probe completed safely without matching or modifying a row.
-- The live workspace table contains zero rows.
+- The live workspace table contained zero rows when inspected.
 - Supabase security, performance and health checks completed; one informational unused-index finding remains.
-- A full database backup was not created through the connected tooling. The workspace table had zero rows at migration time, and the schema/migrations are preserved in the repository. Future changes to populated production data still require a verified backup and restore plan.
+- A full database backup was not created through the connected tooling. Future changes to populated production data require a verified backup and restore plan.
+- Important: database schema/migrations existing does not mean the Render backend is connected. The missing Supabase environment variables above currently disable cloud sync.
 
 ## Implemented foundation
 - Expo/React Native web and Android application shell.
@@ -42,29 +47,37 @@ Post-migration checks confirmed:
 - Server-side bounds for search count, result count, response size and timeout; HTTPS/source URL validation and category safety screening.
 - Project creation, prioritized tasks and completion tracking.
 - Customer/lead records, manual cashbook, owner approval register and dashboard metrics.
-- Local-first workspace persistence and owner-scoped Supabase cloud workspace and specialist-run history.
+- Local-first workspace persistence.
+- Owner-scoped Supabase workspace and specialist-run history implementation, gated by backend Supabase configuration.
 - Revision-based cloud compare-and-swap writes; stale writes return HTTP 409 rather than silently overwriting newer data.
+- Operations screen for owner-confirmed cloud conflict recovery. Before replacement, both local and remote snapshots are archived on the device; the owner chooses whether to keep the device copy or use the cloud copy.
+- Note deletion tombstones and explicit delete-versus-edit conflict detection so an older cloud snapshot cannot silently restore a deleted note.
+- Automated tests for note tombstone merging, both delete-versus-edit conflict directions and defensive handling of older/malformed snapshots.
 - Backend authentication, bounded request handling, AI retry handling, strict browser-origin allowlisting and baseline browser security response headers.
-- GitHub validation workflow and merged manual Android APK artifact workflow.
+- GitHub validation workflow, public deployment smoke workflow and manual Android APK artifact workflow.
 
 ## Important capability and cost boundaries
 - `BRAVE_SEARCH_API_KEY` is not configured. Live opportunity discovery remains hypothesis-only and makes no external search requests until the owner deliberately configures a provider key after reviewing current pricing and quotas.
 - Search snippets, when enabled, are source leads—not proof of demand, prices, income or legal compliance. Original pages and local requirements still require human review.
+- Render health indicates AI configuration is present, but this is not proof of a successful live model response. The app's live AI provider test and normal chat/plan/discovery flows still require real-client acceptance.
+- Cloud sync is currently disabled because the three Supabase environment variables are absent from the Render backend. The app should show local-only behavior; do not claim cloud persistence is working in production.
 - AI specialist runs produce internal drafts and analyses only. The app does not yet publish websites, send messages, hire people, spend money or operate external accounts.
 - The approval register records decisions; approving a record does not itself perform an external action.
-- Provider API usage may incur charges. Keep all provider and Supabase service-role keys on the backend, never in the app or repository.
+- Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Live HTTP and account tests:** test web root, backend `/health`, authenticated `/api/status`, signup/login/refresh, live AI and owner-scoped cloud reads/writes from a real client. The available network tools could not directly open the public Render URLs.
-2. **Multi-device acceptance:** use two real signed-in clients/devices to verify current-revision saves, stale HTTP 409 rejection, offline edits, conflict preservation/recovery and cross-user isolation. Automated mocked tests are not a substitute.
-3. **Android release:** verify the private `EXPO_TOKEN` secret and Expo project access, run the manual EAS workflow, confirm the APK artifact, install it on the target Android device, and test launch/navigation/auth/network/offline flows. No real EAS build or APK artifact has been verified.
-4. **Live market research:** if the owner chooses to configure a paid or quota-limited provider, verify real source behavior and review original pages. Without the key, the app correctly remains hypothesis-only.
-5. **Autonomous operations:** implement durable background workers, scheduling, monitoring, retries/recovery and an auditable activity trail. Current specialist runs are synchronous internal draft generation.
-6. **External integrations:** implement official publishing, messaging and account integrations individually, with scoped permissions, audit logs and explicit owner approval for consequential actions. No external publishing or messaging is implemented.
-7. **Production resilience/security:** persistent distributed rate limiting, monitoring, backup/restore drills, account recovery review, multi-device conflict resolution UI and independent security review remain outstanding.
+1. **Current CI and deployment:** confirm validation run `51530600812` and deployment smoke run `51530600769` complete successfully for the current release commit; confirm both Render services report that exact commit as live.
+2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
+3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
+4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
+5. **Android release:** verify GitHub secret `EXPO_TOKEN` and access to the Expo owner/project configured in `app.json`; run the manual EAS workflow; confirm the APK artifact; install it on the target Android device; test launch/navigation/auth/network/offline flows. No real EAS build or APK artifact has been verified.
+6. **Live market research:** if the owner chooses to configure a paid or quota-limited provider, verify real source behavior and review original pages. Without the key, the app correctly remains hypothesis-only.
+7. **Autonomous operations:** implement durable background workers, scheduling, monitoring, retries/recovery and an auditable activity trail. Current specialist runs are synchronous internal draft generation.
+8. **External integrations:** implement official publishing, messaging and account integrations individually, with scoped permissions, audit logs and explicit owner approval for consequential actions. No external publishing or messaging is implemented.
+9. **Production resilience/security:** persistent distributed rate limiting, monitoring, backup/restore drills, account recovery review and independent security review remain outstanding.
 
 ## Android build blocker
-The merged manual workflow `.github/workflows/android-apk.yml` requires a GitHub Actions secret named `EXPO_TOKEN` and access to the configured Expo owner/project. Secret presence, a completed EAS build and an APK artifact have not been verified. Never report an APK as built until a successful workflow run and artifact are confirmed.
+The manual workflow `.github/workflows/android-apk.yml` requires a GitHub Actions secret named `EXPO_TOKEN` and access to the configured Expo owner/project. Secret presence, a completed EAS build and an APK artifact have not been verified. Never report an APK as built until a successful workflow run and artifact are confirmed.
 
 ## Acceptance rule
-SATORO GOJO is **not DONE** until live HTTP and authenticated flows pass, cloud sync is verified on multiple real clients, the Android APK is built and tested on a physical device, live research is accurately configured or explicitly left hypothesis-only, and advertised autonomous/external capabilities are implemented or clearly scoped with security and operational checks. Never describe AI-generated ideas as verified market research or internal drafts as completed external actions.
+SATORO GOJO is **not DONE** until current CI and deployments pass, live account and AI flows are verified, cloud sync is intentionally configured and tested across multiple real clients (or explicitly removed from the release scope), the Android APK is built and tested on a physical device, research limitations are accurately represented, and advertised autonomous/external capabilities are implemented or clearly scoped with security and operational checks. Never describe AI-generated ideas as verified market research or internal drafts as completed external actions.
