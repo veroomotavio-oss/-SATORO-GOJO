@@ -196,3 +196,13 @@ Acceptance remains **NOT DONE**.
 
 ### Acceptance decision
 **NOT DONE.** CI verification is successful, but deployment smoke is still pending and real authenticated AI/account, cloud/multi-device, Android, live research, autonomous operations, integrations and production security/operations acceptance remain outstanding.
+
+
+## 2026-12-24 — latest-main validation and deployment smoke confirmed
+- Current main commit: `1b4f9ba879716c5c945ce4354ad0dd84a395ef09`.
+- Validation run [51540668781](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540668781) completed successfully on that exact commit.
+- Confirmed successful steps: `node --check backend/server.mjs`, `node --test backend/server.test.mjs`, `npm run typecheck`, and `npm run build:web`.
+- Deployment smoke run [51540668829](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540668829) completed successfully on the same exact commit. Backend health and web application availability checks both passed.
+- The Unicode bearer-token regression test is included in the passing backend test suite.
+- No claim is made that real authenticated account/AI flows, Supabase cloud sync, two-device conflict recovery, Android APK/device behavior or external business actions have passed. The deployment smoke is limited to public backend health and web availability.
+- Acceptance remains **NOT DONE**.
