@@ -8,6 +8,8 @@ Last verified: 2026-12-24
 - PR #13 (baseline browser security headers) is merged. README now documents the new API response protections.
 - GitHub Actions run `51513982369` for PR #13 completed successfully. Backend syntax check, backend test suite, TypeScript typecheck and web export build all passed.
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
+- Active implementation branch: `fix/cloud-workspace-revision-guard` — adds a workspace revision column, an atomic Supabase compare-and-swap RPC, expected-revision API writes, client revision tracking, a visible conflict warning, a mocked stale-write regression test, and migration documentation. Not merged or production-verified.
+- Required before deployment: apply `backend/supabase/schema.sql` to the SATORO GOJO Supabase project using the ordered steps in `docs/WORKSPACE_SYNC_MIGRATION.md`. Do not deploy the new backend before the migration succeeds.
 - Open release-blocking issue: #14, conflict-safe multi-device workspace sync. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/14
 - Open release-blocking issue: #15, evidence-backed live market research. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/15
 - Open release-blocking issue: #16, EAS Android build and physical-device release verification. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16
@@ -32,7 +34,7 @@ Last verified: 2026-12-24
 
 ## Remaining acceptance work — not DONE
 1. **Live deployment:** confirm Render has deployed the latest `main` commit; test web root, backend `/health`, authenticated `/api/status` and actual provider connectivity.
-2. **Authentication/cloud:** verify signup/login/refresh, owner-scoped cloud workspace and agent history, recovery and multi-device conflict behavior. Complete issue #14 before treating cloud sync as production-safe.
+2. **Authentication/cloud:** verify signup/login/refresh, owner-scoped cloud workspace and agent history, recovery and multi-device conflict behavior. Review and merge the revision-guard implementation, apply the Supabase migration first, then verify real two-device conflicts and recovery before treating cloud sync as production-safe.
 3. **Android release:** complete issue #16: verify Expo project ownership and EAS configuration, confirm `EXPO_TOKEN` availability without exposing it, run the manual APK workflow, inspect its artifact, install on a real Android device and test launch/navigation/network/auth flows.
 4. **Market research:** complete issue #15: genuine live-source research, source citations and evidence capture. Current opportunity discovery produces AI hypotheses; it does not verify demand, competitors, prices or local legal requirements.
 5. **Autonomous operations:** implement durable background workers, scheduling, monitoring, retries/recovery and an auditable activity trail. Current specialist runs produce internal drafts and analyses only.
