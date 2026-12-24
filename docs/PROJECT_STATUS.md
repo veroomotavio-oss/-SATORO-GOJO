@@ -4,18 +4,18 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main before this status-file update: `b6ca6d1eb28841e051e950d44c9f1344e0fa419a`.
+- Current main before this status-file update: `657e952c3aae866480b3e8ec5d51527d0c4e5223`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- Latest code checkpoint `b6ca6d1eb28841e051e950d44c9f1344e0fa419a` passed validation run `51530875251`: backend syntax, all backend tests, TypeScript typecheck and web export. Deployment smoke run `51530875305` passed both exact-commit backend health and web-root checks. Both Render services report the same code commit live.
+- Latest main checkpoint `657e952c3aae866480b3e8ec5d51527d0c4e5223` passed validation run `51531123245`: backend syntax, all backend tests, TypeScript typecheck and web export. Deployment smoke run `51531123266` passed both exact-commit backend health and web-root checks. Both Render services report this same commit live.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `b6ca6d1eb28841e051e950d44c9f1344e0fa419a`.
+- Render confirmed both services successfully deployed commit `657e952c3aae866480b3e8ec5d51527d0c4e5223`.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
