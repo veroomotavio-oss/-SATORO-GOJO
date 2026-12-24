@@ -573,12 +573,16 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
   const searchMock = http.createServer(async (req, res) => {
     searchRequests.push({ url: req.url, token: req.headers['x-subscription-token'] });
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ web: { results: [{
-      title: 'Local service market overview',
-      url: 'https://research.example.org/market-overview',
-      description: 'Public market context for small service providers.',
-      page_age: '2 weeks ago',
-    }] } }));
+    res.end(JSON.stringify({ web: { results: [
+      {
+        title: 'Local service market overview',
+        url: 'https://research.example.org/market-overview',
+        description: 'Public market context for small service providers.',
+        page_age: '2 weeks ago',
+      },
+      { title: 'Insecure source must be ignored', url: 'http://insecure.example.org/page', description: 'Not HTTPS.' },
+      { title: 'Credential URL must be ignored', url: 'https://user:pass@research.example.org/private', description: 'Contains URL credentials.' },
+    ] } }));
   });
   await new Promise(resolve => searchMock.listen(searchPort, '127.0.0.1', resolve));
   const child = spawn(process.execPath, ['backend/server.mjs'], {
