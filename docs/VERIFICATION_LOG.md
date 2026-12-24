@@ -114,3 +114,10 @@ Acceptance remains **NOT DONE**.
 - Implementation commit: `632ecc788acb1d6cfa5b7054c464ae600a9f4abe`.
 - Automated verification and deployment smoke for this commit are pending; do not claim it passed until the latest-main workflows complete.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — prevent false-positive live AI test result (pending verification)
+- Removed the `.json().catch(() => ({}))` fallback from the AI Connection live provider test. A stalled/unreadable success response can no longer fall through to the UI's success state with an empty object; it is handled as a test failure.
+- Code commit: `409c8692ed8a47ffd509e1984a705ae44d4828db`.
+- CI and deployment smoke are pending for latest main; no pass claimed.
+- Acceptance remains **NOT DONE**.
