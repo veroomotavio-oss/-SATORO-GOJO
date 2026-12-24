@@ -13,9 +13,28 @@ const AI_BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').rep
 const GEMINI_BASE_URL = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
 const AI_MODEL = process.env.AI_MODEL || '';
 const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim();
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+// Names/codes only in health: never values. Catches owner paste errors
+// (spaces, swapped/identical keys, dashboard URL instead of project URL).
+function supabaseConfigIssues() {
+  const issues = [];
+  if (!SUPABASE_URL) issues.push('SUPABASE_URL_missing');
+  else {
+    try {
+      const u = new URL(SUPABASE_URL);
+      const local = ['127.0.0.1', 'localhost'].includes(u.hostname);
+      if (!(u.protocol === 'https:' || (local && u.protocol === 'http:')) || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')) issues.push('SUPABASE_URL_invalid');
+    } catch { issues.push('SUPABASE_URL_invalid'); }
+  }
+  if (!SUPABASE_ANON_KEY) issues.push('SUPABASE_ANON_KEY_missing');
+  if (!SUPABASE_SERVICE_ROLE_KEY) issues.push('SUPABASE_SERVICE_ROLE_KEY_missing');
+  if (SUPABASE_ANON_KEY && SUPABASE_ANON_KEY === SUPABASE_SERVICE_ROLE_KEY) issues.push('SUPABASE_keys_identical');
+  return issues;
+}
+const SUPABASE_CONFIG_ISSUES = supabaseConfigIssues();
+const CLOUD_CONFIGURED = SUPABASE_CONFIG_ISSUES.length === 0;
 const BRAVE_SEARCH_API_KEY = process.env.BRAVE_SEARCH_API_KEY || '';
 const BRAVE_SEARCH_API_URL = process.env.BRAVE_SEARCH_API_URL || 'https://api.search.brave.com/res/v1/web/search';
 
@@ -240,7 +259,7 @@ function authorized(req) {
 }
 
 async function supabaseAuthUser(accessToken) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+  if (!CLOUD_CONFIGURED) {
     throw new Error('Cloud workspace is not configured on the server.');
   }
   const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
@@ -313,7 +332,7 @@ async function writeWorkspace(userId, data, expectedRevision) {
 }
 
 async function supabaseAccountRequest(path, payload) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+  if (!CLOUD_CONFIGURED) {
     throw new Error('Cloud accounts are not configured on the server.');
   }
   const response = await fetch(SUPABASE_URL + path, {
@@ -357,7 +376,8 @@ const server = http.createServer(async (req, res) => {
       aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported',
       aiModel: AI_MODEL || null,
       authenticationConfigured: Boolean(ACCESS_TOKEN),
-      cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY),
+      cloudConfigured: CLOUD_CONFIGURED,
+      cloudConfigIssues: SUPABASE_CONFIG_ISSUES,
     }, origin);
   }
 
@@ -371,7 +391,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY) }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {

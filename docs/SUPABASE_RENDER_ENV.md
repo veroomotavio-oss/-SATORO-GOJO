@@ -19,4 +19,11 @@ Status: NOT DONE until `/health` returns `cloudConfigured=true` AND live signup/
 6. Align AI provider/model if health shows provider `openai` with a `gemini-*` model.
 
 ## If cloudConfigured stays false
-One of SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY is missing/empty on the running service, or redeploy has not happened. Recheck names exactly (no spaces), then owner-approved redeploy.
+Check `cloudConfigIssues` in `/health` (codes only, never values):
+- `*_missing` — name absent/empty on running service, or redeploy not done.
+- `SUPABASE_URL_invalid` — must be project URL only, e.g. `https://<project-ref>.supabase.co`, no dashboard path, no `/auth/v1`, no trailing path.
+- `SUPABASE_keys_identical` — anon and service-role values pasted into both; re-copy each from its own row, do not swap.
+Values are trimmed by backend, so stray spaces no longer break config. Recheck names exactly, fix only in Render dashboard, then owner-approved redeploy and recheck `/health` + commit.
+
+## Finish line for item 1
+Item 1 is finished only when live `/health` shows `cloudConfigured=true` and `cloudConfigIssues=[]` after owner env + redeploy yes. Until then status NOT DONE; no agent can finish it without owner secrets/deploy approval.

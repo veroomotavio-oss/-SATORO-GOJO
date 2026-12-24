@@ -95,6 +95,9 @@ test('health reports configuration without exposing secrets', async () => {
   assert.equal(data.aiProvider, 'openai');
   assert.equal(data.aiModel, 'test-model');
   assert.equal(data.authenticationConfigured, true);
+  assert.equal(data.cloudConfigured, false);
+  assert.ok(Array.isArray(data.cloudConfigIssues));
+  assert.ok(data.cloudConfigIssues.every(x => /^[A-Z_]+_(missing|invalid|identical)$/.test(x)));
   assert.equal(JSON.stringify(data).includes(TOKEN), false);
 });
 
