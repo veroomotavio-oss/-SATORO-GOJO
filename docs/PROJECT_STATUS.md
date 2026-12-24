@@ -15,7 +15,7 @@ Last verified: 2026-12-24
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `86ae49c07cec429c798f45e461bdceeafb5d1941`; subsequent UI commits are awaiting their deployment smoke verification.
+- Render confirmed both services successfully deployed commit `5eccc632e82de2307ae06c0c6f774f618e307ae5`.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
@@ -70,7 +70,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** re-check validation and deployment smoke for latest code commit `1161ad1ea264a60eac3dedbd67ca8c567c98be71`; previous checkpoint checks passed, but newer dashboard and account setup messaging changes have been added.
+1. **Current CI and deployment:** latest validation run `51532518111` and deployment smoke run `51532518109` passed for commit `5eccc632e82de2307ae06c0c6f774f618e307ae5`; rerun after any subsequent code changes.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
