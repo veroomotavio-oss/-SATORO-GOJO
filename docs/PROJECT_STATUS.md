@@ -9,13 +9,13 @@ Last verified: 2026-12-24
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- The prior checkpoint `86ae49c07cec429c798f45e461bdceeafb5d1941` passed validation run `51531369283` and deployment smoke run `51531369192`. A new dashboard sync-status clarity change is now committed at `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`; its validation and deployment checks are pending and must pass before this newer checkpoint is considered verified.
+- The prior checkpoint `86ae49c07cec429c798f45e461bdceeafb5d1941` passed validation run `51531369283` and deployment smoke run `51531369192`. Newer UI changes for truthful dashboard sync status (`3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`) and account form validation (`7b28ea526b241dfc8122490afdaf4c3a8d88bde2`) have been committed; the newest validation and deployment checks must pass before this newer checkpoint is considered verified.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `86ae49c07cec429c798f45e461bdceeafb5d1941`; the newer dashboard UI commit `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e` is awaiting its deployment smoke verification.
+- Render confirmed both services successfully deployed commit `86ae49c07cec429c798f45e461bdceeafb5d1941`; subsequent UI commits are awaiting their deployment smoke verification.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
@@ -55,6 +55,7 @@ Post-migration checks confirmed:
 - Automated tests for note tombstone merging, both delete-versus-edit conflict directions and defensive handling of older/malformed snapshots.
 - Backend authentication, bounded request handling, AI retry handling, strict browser-origin allowlisting and baseline browser security response headers.
 - Home dashboard now distinguishes local-only storage, syncing, confirmed cloud sync, sync errors and unresolved conflicts instead of showing a generic green ready indicator.
+- Cloud account form now validates email format and the minimum eight-character signup password before making a network request.
 - GitHub validation workflow, public deployment smoke workflow and manual Android APK artifact workflow.
 
 ## Important capability and cost boundaries
@@ -67,7 +68,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** re-check validation and deployment smoke for latest commit `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`; the previous commit's checks passed, but a new dashboard status change has been added since then.
+1. **Current CI and deployment:** re-check validation and deployment smoke for latest code commit `7b28ea526b241dfc8122490afdaf4c3a8d88bde2`; previous checkpoint checks passed, but newer dashboard and account form changes have been added.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
