@@ -4,8 +4,8 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main commit after PR #13: `468ca8d9d73e9d1a40151204cf5fccfb48e44058`.
-- PR #13 (baseline browser security headers) is merged.
+- Current main includes PR #13 plus documentation commits; latest verified documentation commit: `c6cdedb1519796c2af19b0110b04f73a7d158634`.
+- PR #13 (baseline browser security headers) is merged. README now documents the new API response protections.
 - GitHub Actions run `51513982369` for PR #13 completed successfully. Backend syntax check, backend test suite, TypeScript typecheck and web export build all passed.
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
 - Open release-blocking issue: #14, conflict-safe multi-device workspace sync. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/14
@@ -14,7 +14,7 @@ Last verified: 2026-12-24
 - Web service: https://satoro-gojo-web.onrender.com — previously reported live for commit `cf6a5f6`.
 - Backend service: https://satoro-gojo-backend.onrender.com — previously reported live for commit `cf6a5f6`.
 - Both services were configured to deploy from `main`; backend health check path is `/health`.
-- **Deployment freshness is unverified:** PR #13 is now merged to `main`, but a Render deployment of commit `468ca8d` has not been confirmed.
+- **Deployment freshness is unverified:** PR #13 and the follow-up documentation commits are on `main`, but a Render deployment of the latest commit has not been confirmed.
 - **Live HTTP verification remains outstanding:** a live request to `/health` and the web root could not be completed from the verification environment because external DNS resolution was unavailable. Confirm from an internet-connected client.
 - Backend environment-variable names previously observed included `AI_API_KEY`, `AI_BASE_URL`, `AI_FALLBACK_MODEL`, `AI_MODEL`, `AI_PROVIDER` and `ALLOWED_ORIGINS`. Secret values must never be copied into repository files. Linked environment groups may supply additional values; verify active configuration through authenticated app tests.
 - Authentication and Supabase configuration, account signup/login/refresh, workspace sync and run history still require live end-to-end verification.
