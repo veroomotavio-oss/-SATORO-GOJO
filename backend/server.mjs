@@ -142,7 +142,7 @@ async function supabaseAuthUser(accessToken) {
 }
 
 async function readWorkspace(userId) {
-  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?user_id=eq.' + encodeURIComponent(userId) + '&select=data,updated_at&limit=1', {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?user_id=eq.' + encodeURIComponent(userId) + '&select=data,updated_at,revision&limit=1', {
     headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY },
     signal: AbortSignal.timeout(10_000),
   });
@@ -185,21 +185,20 @@ async function writeAgentRun(userId, run) {
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
-async function writeWorkspace(userId, data) {
-  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_workspaces?on_conflict=user_id', {
+async function writeWorkspace(userId, data, expectedRevision) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/gojo_save_workspace', {
     method: 'POST',
     headers: {
       apikey: SUPABASE_SERVICE_ROLE_KEY,
       authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
       'content-type': 'application/json',
-      prefer: 'resolution=merge-duplicates,return=representation',
     },
-    body: JSON.stringify({ user_id: userId, data, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ p_user_id: userId, p_data: data, p_expected_revision: expectedRevision }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error('Cloud workspace save failed with HTTP ' + response.status);
   const rows = await response.json().catch(() => []);
-  return Array.isArray(rows) && rows[0] ? rows[0] : { data, updated_at: new Date().toISOString() };
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
 async function supabaseAccountRequest(path, payload) {
@@ -341,14 +340,21 @@ const server = http.createServer(async (req, res) => {
       if (!user) return send(res, 401, { error: 'Your cloud account session is invalid or expired. Sign in again.' }, origin);
       if (req.method === 'GET') {
         const record = await readWorkspace(user.id);
-        return send(res, 200, { data: record?.data || null, updatedAt: record?.updated_at || null }, origin);
+        return send(res, 200, { data: record?.data || null, updatedAt: record?.updated_at || null, revision: Number(record?.revision || 0) }, origin);
       }
       const body = await readJson(req, MAX_WORKSPACE_BODY);
       if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data) || Buffer.byteLength(JSON.stringify(body.data)) > 1_000_000) {
         return send(res, 400, { error: 'Workspace data must be a JSON object no larger than 1 MB.' }, origin);
       }
-      const record = await writeWorkspace(user.id, body.data);
-      return send(res, 200, { saved: true, updatedAt: record.updated_at }, origin);
+      const expectedRevision = body.expectedRevision;
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+        return send(res, 400, { error: 'A valid workspace revision is required.' }, origin);
+      }
+      const record = await writeWorkspace(user.id, body.data, expectedRevision);
+      if (!record) {
+        return send(res, 409, { error: 'Workspace revision conflict. Reload the latest cloud copy before saving again.', conflict: true }, origin);
+      }
+      return send(res, 200, { saved: true, updatedAt: record.updated_at, revision: Number(record.revision) }, origin);
     } catch (error) {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud workspace request failed.' }, origin);
     }
