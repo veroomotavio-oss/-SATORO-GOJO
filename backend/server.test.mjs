@@ -10,6 +10,7 @@ let provider;
 let baseUrl;
 let failNextProviderRequest = false;
 let dropNextProviderConnection = false;
+let unsupportedOpportunityNext = false;
 
 async function freePort() {
   const server = net.createServer();
@@ -54,7 +55,9 @@ before(async () => {
     if (system.includes('execution engine')) {
       content = JSON.stringify({ summary: 'Execution test passed.', agentResults: [{ agent: 'Research Agent', title: 'Market notes', deliverable: 'Draft research notes.', nextTasks: ['Verify sources'], needsExternalVerification: ['Current market size'] }], approvalRequired: ['Approve any publication.'] });
     } else if (system.includes('opportunity discovery research analyst')) {
-      content = JSON.stringify({ summary:'Three ideas prepared; assumptions require validation.', opportunities:[0,1,2].map(i=>({title:'Zero-cost service '+i,audience:'Local small businesses',problem:'Time-consuming admin',idea:'Offer a simple service',startupCost:'No upfront spend assumed; verify requirements.',zeroCapitalPath:'Pre-sell a small pilot before committing costs.',validationSteps:['Interview potential customers','Test a sample offer'],risks:['Demand is unverified'],evidenceNeeded:['Current local demand']})) });
+      const unsupported = unsupportedOpportunityNext;
+      unsupportedOpportunityNext = false;
+      content = JSON.stringify({ summary:'Three ideas prepared; assumptions require validation.', opportunities:[0,1,2].map(i=>({title:'Zero-cost service '+i,audience:'Local small businesses',problem:'Time-consuming admin',idea:unsupported && i === 0 ? 'Offer an age-restricted intoxicating product' : 'Offer a simple service',startupCost:'No upfront spend assumed; verify requirements.',zeroCapitalPath:'Pre-sell a small pilot before committing costs.',validationSteps:['Interview potential customers','Test a sample offer'],risks:['Demand is unverified'],evidenceNeeded:['Current local demand']})) });
     } else if (system.includes('CEO planning agent')) {
       content = JSON.stringify({ summary: 'Plan test passed.', firstStep: 'Validate the idea.', workstreams: [{ agent: 'Research Agent', title: 'Research demand', objective: 'Assess customer demand.', tasks: ['Identify audience', 'Compare alternatives'] }], risks: ['Assumptions need validation.'], approvalRequired: ['Approve publishing.'] });
     } else {
@@ -564,6 +567,18 @@ test('discovery returns exactly three structured zero-capital opportunity propos
   assert.equal(data.discovery.opportunities[0].research.status, 'not_configured');
   assert.equal(data.discovery.opportunities[0].research.sources.length, 0);
   assert.ok(!JSON.stringify(data).includes(TOKEN));
+});
+
+test('discovery rejects restricted business categories before external research', async () => {
+  unsupportedOpportunityNext = true;
+  const response = await fetch(baseUrl + '/api/discover', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ context: 'Prepare safe zero-capital business ideas.' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 422);
+  assert.match(data.error, /outside the supported business categories/i);
 });
 
 test('discovery attaches bounded HTTPS source metadata from the configured search provider', async () => {
