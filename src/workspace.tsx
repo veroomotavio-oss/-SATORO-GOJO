@@ -4,7 +4,7 @@ import { ACCOUNT_ACCESS_TOKEN_KEY, fetchCloudWorkspace, saveCloudWorkspace } fro
 import { subscribeCloudAccount } from './cloud-account';
 import { getSecureItem } from './secure-storage';
 
-export type Opportunity = { id: string; title: string; audience: string; problem: string; idea: string; status: 'New' | 'Approved' | 'Archived'; createdAt: string };
+export type Opportunity = { id: string; title: string; audience: string; problem: string; idea: string; status: 'New' | 'Approved' | 'Archived'; createdAt: string; research?: { status: 'sources_found' | 'no_sources' | 'not_configured' | 'unavailable'; provider: string | null; retrievedAt: string; query: string; note: string; sources: Array<{ title: string; url: string; publisher: string; excerpt: string; pageAge: string | null; retrievedAt: string }> } };
 export type Project = { id: string; name: string; description: string; status: 'Planning' | 'Active' | 'Complete'; createdAt: string; opportunityId?: string };
 export type Task = { id: string; title: string; projectId: string; priority: 'Low' | 'Medium' | 'High'; done: boolean; createdAt: string };
 export type Customer = { id: string; name: string; contact: string; notes: string; stage: 'Lead' | 'Customer' | 'Archived'; createdAt: string };
