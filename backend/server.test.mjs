@@ -73,7 +73,7 @@ before(async () => {
   const providerUrl = `http://127.0.0.1:${providerPort}/v1`;
   baseUrl = `http://127.0.0.1:${backendPort}`;
   backend = spawn(process.execPath, ['backend/server.mjs'], {
-    env: { ...process.env, PORT: backendPortValue, HOST: '127.0.0.1', GOJO_ACCESS_TOKEN: TOKEN, AI_API_KEY: 'test-provider-key', AI_MODEL: 'test-model', AI_BASE_URL: providerUrl, ALLOWED_ORIGINS: 'https://app.example.test' },
+    env: { ...process.env, PORT: backendPortValue, HOST: '127.0.0.1', GOJO_ACCESS_TOKEN: TOKEN, AI_API_KEY: 'test-provider-key', AI_MODEL: 'test-model', AI_BASE_URL: providerUrl, ALLOWED_ORIGINS: 'https://app.example.test', RENDER_GIT_COMMIT: 'test-render-commit' },
     stdio: 'ignore',
   });
   await waitForHealth(baseUrl, backend);
@@ -89,6 +89,7 @@ test('health reports configuration without exposing secrets', async () => {
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.ok, true);
+  assert.equal(data.commit, 'test-render-commit');
   assert.equal(data.aiConfigured, true);
   assert.equal(data.aiProvider, 'openai');
   assert.equal(data.aiModel, 'test-model');
