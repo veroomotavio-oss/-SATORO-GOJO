@@ -245,6 +245,106 @@ test('cloud agent history requires a valid cloud user session', async () => {
   assert.equal(response.status, 401);
 });
 
+test('cloud agent history is owner-scoped, idempotent and size-bounded', async () => {
+  const supabasePort = await freePort();
+  const backendPort = await freePort();
+  const savedRuns = [];
+  const supabaseMock = http.createServer(async (req, res) => {
+    if (req.url === '/auth/v1/user') {
+      const token = req.headers.authorization || '';
+      const id = token === 'Bearer user-a-token' ? 'user-a-id' : token === 'Bearer user-b-token' ? 'user-b-id' : '';
+      res.writeHead(id ? 200 : 401, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(id ? { id } : { message: 'Invalid token' }));
+      return;
+    }
+    if (req.url?.startsWith('/rest/v1/gojo_agent_runs')) {
+      if (req.method === 'POST') {
+        let raw = '';
+        for await (const chunk of req) raw += chunk;
+        const incoming = JSON.parse(raw || '{}');
+        const index = savedRuns.findIndex(row => row.user_id === incoming.user_id && row.client_run_id === incoming.client_run_id);
+        const row = { id: index >= 0 ? savedRuns[index].id : 'db-run-' + (savedRuns.length + 1), ...incoming, created_at: '2026-12-24T00:00:00.000Z' };
+        if (index >= 0) savedRuns[index] = row; else savedRuns.push(row);
+        res.writeHead(201, { 'content-type': 'application/json' });
+        res.end(JSON.stringify([row]));
+        return;
+      }
+      const match = req.url.match(/user_id=eq\.([^&]+)/);
+      const userId = match ? decodeURIComponent(match[1]) : '';
+      const rows = savedRuns.filter(row => row.user_id === userId);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(rows));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  await new Promise(resolve => supabaseMock.listen(supabasePort, '127.0.0.1', resolve));
+  const backendPortValue = String(backendPort);
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: backendPortValue,
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_API_KEY: 'test-provider-key',
+      AI_MODEL: 'test-model',
+      AI_BASE_URL: 'http://127.0.0.1:1/v1',
+      SUPABASE_URL: 'http://127.0.0.1:' + supabasePort,
+      SUPABASE_ANON_KEY: 'test-anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  const headersFor = userToken => ({
+    authorization: 'Bearer ' + TOKEN,
+    'x-gojo-user-token': userToken,
+    'content-type': 'application/json',
+  });
+  try {
+    await waitForHealth(url, child);
+    const payload = {
+      clientRunId: 'local-run-12345',
+      goal: 'Launch a small online service',
+      summary: 'Initial launch plan',
+      agentResults: [{ agent: 'Research Agent', title: 'Audience research', deliverable: 'x'.repeat(25 * 1024), nextTasks: ['Validate demand'], needsExternalVerification: ['Current market size'] }],
+      approvalRequired: ['Approve any external publication.'],
+    };
+    const first = await fetch(url + '/api/runs', { method: 'POST', headers: headersFor('user-a-token'), body: JSON.stringify(payload) });
+    assert.equal(first.status, 201);
+    const firstData = await first.json();
+    assert.equal(firstData.saved, true);
+    assert.equal(savedRuns.length, 1);
+    assert.equal(savedRuns[0].agent_results[0].deliverable.length, 7000);
+
+    const duplicate = await fetch(url + '/api/runs', { method: 'POST', headers: headersFor('user-a-token'), body: JSON.stringify(payload) });
+    assert.equal(duplicate.status, 201);
+    assert.equal(savedRuns.length, 1);
+
+    const ownerRead = await fetch(url + '/api/runs', { headers: headersFor('user-a-token') });
+    const ownerData = await ownerRead.json();
+    assert.equal(ownerRead.status, 200);
+    assert.equal(ownerData.runs.length, 1);
+    assert.equal(ownerData.runs[0].client_run_id, payload.clientRunId);
+
+    const otherOwnerRead = await fetch(url + '/api/runs', { headers: headersFor('user-b-token') });
+    const otherOwnerData = await otherOwnerRead.json();
+    assert.equal(otherOwnerRead.status, 200);
+    assert.equal(otherOwnerData.runs.length, 0);
+
+    const invalid = await fetch(url + '/api/runs', {
+      method: 'POST',
+      headers: headersFor('user-a-token'),
+      body: JSON.stringify({ ...payload, clientRunId: 'bad' }),
+    });
+    assert.equal(invalid.status, 400);
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (supabaseMock.listening) await new Promise(resolve => supabaseMock.close(resolve));
+  }
+});
+
 test('cloud session refresh requires a refresh token', async () => {
   const response = await fetch(baseUrl + '/api/account/refresh', {
     method: 'POST',
