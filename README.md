@@ -57,7 +57,7 @@ Android cloud builds use Expo Application Services (EAS) and require a configure
 
 ## Deployment verification
 
-The `.github/workflows/deployment-smoke.yml` workflow runs after pushes to `main` and can also be started manually. It waits for the public backend health endpoint and web root to return the expected responses after Render deploys. This is a public availability check only; authenticated account, AI-provider and multi-device cloud tests still require separate acceptance testing.
+The `.github/workflows/deployment-smoke.yml` workflow runs after pushes to `main` and can also be started manually. It verifies that the public backend and web root report the exact commit being released, and checks required AI/auth configuration. Cloud sync is optional and is reported separately; if the Supabase environment variables are absent, the app remains in local-storage mode. This is a public availability check only; authenticated account, live AI-provider and multi-device cloud tests still require separate acceptance testing.
 
 ## Validation
 
