@@ -11,9 +11,10 @@
     "build:web": "expo export --platform web && node scripts/inject-build-meta.mjs",
     "build:android": "eas build --platform android --profile preview",
     "backend:start": "node backend/server.mjs",
-    "worker:once": "node backend/worker.mjs --once",
     "test:backend": "node --test backend/server.test.mjs backend/worker.test.mjs backend/meta.test.mjs backend/payments.test.mjs",
-    "test": "node --test backend/server.test.mjs backend/worker.test.mjs backend/meta.test.mjs backend/payments.test.mjs src/*.test.mjs"
+    "test": "node --test backend/server.test.mjs backend/worker.test.mjs backend/meta.test.mjs backend/payments.test.mjs scripts/eas-config-check.test.mjs src/*.test.mjs",
+    "worker:once": "node backend/worker.mjs --once",
+    "check:eas": "node scripts/eas-config-check.mjs"
   },
   "dependencies": {
     "expo": "~54.0.0",
