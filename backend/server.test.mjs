@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
 
 const TOKEN = 'test-gojo-token';
 let backend;
@@ -561,4 +562,137 @@ test('discovery returns exactly three structured zero-capital opportunity propos
   assert.equal(data.discovery.opportunities.length,3);
   assert.match(data.discovery.opportunities[0].zeroCapitalPath,/Pre-sell/i);
   assert.ok(!JSON.stringify(data).includes(TOKEN));
+});
+
+
+test('cloud workspace rejects stale revisions and accepts the current revision', async () => {
+  const supabasePort = await freePort();
+  const backendPort = await freePort();
+  let revision = 4;
+  let storedData = { projects: [{ id: 'existing-project', name: 'Remote version' }] };
+  const supabaseMock = http.createServer(async (req, res) => {
+    if (req.url === '/auth/v1/user') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'user-1' }));
+      return;
+    }
+    if (req.method === 'GET' && req.url.startsWith('/rest/v1/gojo_workspaces?')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify([{ data: storedData, updated_at: '2026-12-24T00:00:00.000Z', revision }]));
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/rest/v1/rpc/gojo_save_workspace') {
+      let raw = '';
+      for await (const chunk of req) raw += chunk;
+      const payload = JSON.parse(raw || '{}');
+      if (payload.p_user_id !== 'user-1' || payload.p_expected_revision !== revision) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end('[]');
+        return;
+      }
+      storedData = payload.p_data;
+      revision += 1;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify([{ data: storedData, updated_at: '2026-12-24T00:01:00.000Z', revision }]));
+      return;
+    }
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+  await new Promise(resolve => supabaseMock.listen(supabasePort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      SUPABASE_URL: 'http://127.0.0.1:' + supabasePort,
+      SUPABASE_ANON_KEY: 'test-anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  const headers = { authorization: 'Bearer ' + TOKEN, 'x-gojo-user-token': 'valid-user-token', 'content-type': 'application/json' };
+  try {
+    await waitForHealth(url, child);
+    const initial = await fetch(url + '/api/workspace', { headers });
+    const initialData = await initial.json();
+    assert.equal(initial.status, 200);
+    assert.equal(initialData.revision, 4);
+
+    const missingRevision = await fetch(url + '/api/workspace', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ data: { projects: [{ id: 'missing-revision', name: 'Must not save' }] } }),
+    });
+    assert.equal(missingRevision.status, 400);
+    assert.equal(revision, 4);
+    assert.equal(storedData.projects[0].id, 'existing-project');
+
+    const stale = await fetch(url + '/api/workspace', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ expectedRevision: 3, data: { projects: [{ id: 'stale', name: 'Stale' }] } }),
+    });
+    const staleData = await stale.json();
+    assert.equal(stale.status, 409);
+    assert.equal(staleData.conflict, true);
+    assert.equal(revision, 4);
+    assert.equal(storedData.projects[0].id, 'existing-project');
+
+    const current = await fetch(url + '/api/workspace', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ expectedRevision: 4, data: { projects: [{ id: 'new', name: 'Accepted' }] } }),
+    });
+    const currentData = await current.json();
+    assert.equal(current.status, 200);
+    assert.equal(currentData.revision, 5);
+    assert.equal(revision, 5);
+
+    const replay = await fetch(url + '/api/workspace', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ expectedRevision: 4, data: { projects: [] } }),
+    });
+    assert.equal(replay.status, 409);
+    assert.equal(revision, 5);
+    assert.equal(storedData.projects[0].id, 'new');
+
+    const concurrentWrites = await Promise.all([
+      fetch(url + '/api/workspace', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ expectedRevision: 5, data: { projects: [{ id: 'concurrent-a', name: 'Client A' }] } }),
+      }),
+      fetch(url + '/api/workspace', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ expectedRevision: 5, data: { projects: [{ id: 'concurrent-b', name: 'Client B' }] } }),
+      }),
+    ]);
+    assert.deepEqual(concurrentWrites.map(response => response.status).sort(), [200, 409]);
+    assert.equal(revision, 6);
+    assert.ok(['concurrent-a', 'concurrent-b'].includes(storedData.projects[0].id));
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (supabaseMock.listening) await new Promise(resolve => supabaseMock.close(resolve));
+  }
+});
+
+
+test('workspace schema prevents authenticated direct writes around revision checks', async () => {
+  const schema = await readFile(new URL('./supabase/schema.sql', import.meta.url), 'utf8');
+  assert.ok(schema.includes('grant select on public.gojo_workspaces to authenticated;'));
+  assert.ok(schema.includes('grant select, insert, update on public.gojo_workspaces to service_role;'));
+  assert.ok(schema.includes('drop policy if exists "Owners can insert their GOJO workspace"'));
+  assert.ok(schema.includes('drop policy if exists "Owners can update their GOJO workspace"'));
+  const workspaceGrants = schema.split('\n').filter(line => line.trim().startsWith('grant ') && line.includes('public.gojo_workspaces'));
+  assert.ok(!workspaceGrants.some(line => line.includes('to authenticated') && (line.includes('insert') || line.includes('update'))));
+  assert.ok(schema.includes('grant execute on function public.gojo_save_workspace(uuid, jsonb, bigint) to service_role;'));
+  assert.ok(schema.includes('revoke all on function public.gojo_save_workspace(uuid, jsonb, bigint) from public, anon, authenticated;'));
+  assert.ok(schema.includes(`security invoker
+set search_path = ''`));
+  assert.ok(!schema.includes('security definer'));
 });
