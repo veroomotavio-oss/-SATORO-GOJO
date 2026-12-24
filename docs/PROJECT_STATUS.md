@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main includes PR #13 and subsequent documentation updates; latest verified project-status checkpoint is being updated in this commit.
+- Latest project-status documentation commit: `24742cfa60e236f3bddacc7fbae5f5e398c8c6d5` (includes PR #13 and the tracked release blockers).
 - PR #13 (baseline browser security headers) is merged. README now documents the new API response protections.
 - GitHub Actions run `51513982369` for PR #13 completed successfully. Backend syntax check, backend test suite, TypeScript typecheck and web export build all passed.
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
