@@ -12,6 +12,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - Local workspace persistence.
 - Backend browser security headers: `nosniff`, frame denial, no-referrer policy and disabled camera/microphone/geolocation permissions on API responses and successful CORS preflight.
 - Optional Supabase email/password accounts, owner-scoped cloud workspace sync, and durable cloud history for specialist runs when the Supabase backend and schema are configured.
+- Cloud workspace saves use server-enforced revisions; stale device writes are rejected instead of silently overwriting a newer cloud snapshot.
 
 ## Important capability boundaries
 
@@ -21,6 +22,10 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - AI chat history remains on the device. Specialist run history is saved locally first and can sync to an owner-scoped Supabase table when the account and backend are configured.
 - Cloud account, workspace sync and agent-run history require the Supabase project, database schema and private server environment variables to be configured. Cloud history gracefully falls back to local storage when unavailable.
 - A GitHub commit does not deploy the backend to Render or create an Android APK.
+
+## Cloud workspace rollout note
+
+The revision-guarded sync implementation requires the Supabase schema migration in `docs/WORKSPACE_SYNC_MIGRATION.md` before the updated backend is deployed. A stale device receives a conflict response and keeps its local data; automatic field-level conflict resolution is not yet implemented. Do not clear local app data while a conflict is unresolved.
 
 ## Free-first approach
 
