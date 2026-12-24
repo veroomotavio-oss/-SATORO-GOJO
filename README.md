@@ -10,6 +10,7 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - GOJO AI chat, structured CEO planning and specialist-role draft generation.
 - Customer/lead records, a manual cashbook and an owner approval register.
 - Local workspace persistence.
+- Backend browser security headers: `nosniff`, frame denial, no-referrer policy and disabled camera/microphone/geolocation permissions on API responses and successful CORS preflight.
 - Optional Supabase email/password accounts, owner-scoped cloud workspace sync, and durable cloud history for specialist runs when the Supabase backend and schema are configured.
 
 ## Important capability boundaries
