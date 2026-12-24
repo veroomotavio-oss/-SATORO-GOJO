@@ -12,7 +12,7 @@ Free-first until revenue. Keep local workspace features usable without a paid AI
 - Server-side OpenAI and Gemini provider adapters.
 - Backend-held credentials, request limits and bounded retries for transient provider failures.
 - Structured response validation for plans, discovery and specialist deliverables.
-- Client API requests have a 45-second abort timeout and a user-readable timeout error to prevent indefinite loading when connectivity stalls.
+- All app-to-backend requests, including backend health/status checks and live provider tests in AI Connection, use a shared 45-second abort timeout and a user-readable timeout error to prevent indefinite loading when connectivity stalls.
 - Live provider availability and usage costs still depend on the owner's provider account and backend configuration.
 
 ## Stage 3 — Opportunity discovery (implemented with clear limits)
