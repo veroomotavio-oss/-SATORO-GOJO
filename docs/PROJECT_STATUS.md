@@ -80,6 +80,12 @@ Post-migration checks confirmed:
 8. **External integrations:** implement official publishing, messaging and account integrations individually, with scoped permissions, audit logs and explicit owner approval for consequential actions. No external publishing or messaging is implemented.
 9. **Production resilience/security:** persistent distributed rate limiting, monitoring, backup/restore drills, account recovery review and independent security review remain outstanding.
 
+## Tracked acceptance issues
+- Issue #14: production cloud workspace configuration and real multi-device conflict/owner-isolation acceptance — https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/14.
+- Issue #15: optional live market research provider configuration and source review — https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/15.
+- Issue #16: real EAS APK build and physical Android device acceptance — https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16.
+- Issue #23: production AI provider/model configuration review and real authenticated client flows — https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/23.
+
 ## Android build blocker
 The manual workflow `.github/workflows/android-apk.yml` requires a GitHub Actions secret named `EXPO_TOKEN` and access to the configured Expo owner/project. Secret presence, a completed EAS build and an APK artifact have not been verified. Never report an APK as built until a successful workflow run and artifact are confirmed.
 
