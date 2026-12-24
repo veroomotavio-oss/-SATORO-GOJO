@@ -27,3 +27,29 @@
 
 ### Acceptance decision
 **NOT DONE.** The web and backend deployments are reported live by Render, but HTTP smoke tests, authenticated live AI/cloud tests, APK/device validation and the remaining product/security work are not complete. Do not change this decision without fresh evidence.
+
+
+## 2026-12-24 — latest main CI and public deployment verification
+
+### Repository
+- Inspected current main checkpoint `6622b6542bfacaa5babad36c8c8853feb6560d07`.
+- Confirmed no open pull requests.
+- Validation run `51533425374` completed successfully on that exact commit.
+- Backend syntax check passed; all 31 backend tests passed (0 failures); TypeScript typecheck passed; Expo web export passed and injected the exact commit marker.
+
+### Public Render services
+- Deployment smoke run `51533425245` completed successfully on the exact expected commit.
+- Backend `/health` returned HTTP 200, correct service identity and exact commit `6622b6542bfacaa5babad36c8c8853feb6560d07`.
+- Health reported `aiConfigured: true`, `authenticationConfigured: true`, `cloudConfigured: false`, `aiProvider: openai`, and `aiModel: gemini-3.8-flash`.
+- The provider/model pairing is unusual and needs an actual AI request test plus configuration review; configuration flags alone do not establish successful model connectivity.
+- The web root returned HTTP 200 and included the exact expected commit marker.
+- Cloud workspace sync remains disabled in production. The smoke workflow correctly reports this as a notice and verifies local-only fallback rather than claiming cloud sync is active.
+
+### Remaining release gates
+- No authenticated signup/login/refresh/logout flow or live AI request has been accepted from a real app client.
+- No production cloud sync or real two-device conflict/owner-isolation acceptance has passed.
+- No real EAS APK workflow run/artifact or physical Android installation test has been verified; issue #16 remains open.
+- Durable background workers, external publishing/messaging integrations, persistent distributed rate limiting, monitoring, backup/restore drills and independent security review remain outstanding.
+
+### Acceptance decision
+**NOT DONE.** CI and public deployment smoke checks pass, but live account/AI, cloud-sync, Android-device and product/security acceptance gates remain open. Do not change this decision without fresh evidence.
