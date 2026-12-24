@@ -6,6 +6,7 @@ test('identity is Satoro with owner alert voice, no wake/call claim', () => {
   assert.equal(ASSISTANT_IDENTITY.name, 'Satoro');
   assert.equal(ASSISTANT_IDENTITY.alertVoice, 'avocado_v2:isabella');
   assert.equal(ASSISTANT_IDENTITY.alertPhrase, 'This is Satoro Gojo');
+  assert.equal(ASSISTANT_IDENTITY.alertVoiceLabel, 'Girl voice — Satoro Gojo (owner chosen 2026-12-24)');
   assert.equal(ASSISTANT_IDENTITY.wakeWordClaimed, false);
   assert.equal(ASSISTANT_IDENTITY.phoneCallClaimed, false);
 });

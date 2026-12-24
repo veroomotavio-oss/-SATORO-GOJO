@@ -6,7 +6,7 @@ export const ASSISTANT_IDENTITY = Object.freeze({
   name: 'Satoro',
   alertVoice: 'avocado_v2:isabella',
   alertPhrase: 'This is Satoro Gojo',
-  alertVoiceLabel: 'Girl voice, British polished (owner chosen 2026-12-24)',
+  alertVoiceLabel: 'Girl voice — Satoro Gojo (owner chosen 2026-12-24)',
   wakeWordClaimed: false,
   phoneCallClaimed: false,
 });
