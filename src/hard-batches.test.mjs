@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert';
+import {classifyAction,executeApproved,runWorkerJob,reconcilePayments,publishGate,integrationHealth,ceoCycle} from './hard-batches.mjs';
+test('sensitive gated',()=>assert.equal(classifyAction({kind:'spend'}),'owner_approval_required'));
+test('routine executes verified',()=>{const r=executeApproved([{id:1,status:'approved',action:{kind:'briefing'}}],{briefing:()=>({evidenceRef:'b1'})});assert.equal(r[0].status,'executed_verified');});
+test('sensitive blocked without confirm',()=>{const r=executeApproved([{id:1,status:'approved',action:{kind:'publish'}}],{publish:()=>({evidenceRef:'x'})});assert.match(r[0].status,/blocked/);});
+test('worker unknown queued',()=>assert.match(runWorkerJob({type:'meta_post'}).status,/queued/));
+test('worker health',()=>assert.equal(runWorkerJob({type:'health_check'},{health:{ok:true}}).status,'done'));
+test('reconcile only matching',()=>{const r=reconcilePayments([{code:'A',amount:100},{code:'B',amount:50}],[{code:'A',amount:100}]);assert.equal(r[0].status,'verified_paid');assert.equal(r[1].status,'unverified');});
+test('publish gate',()=>assert.equal(publishGate({url:'https://x',ownerApproved:true,liveCheck:{status:200}}).canClaimLive,true));
+test('integration health names only',()=>assert.deepEqual(integrationHealth(['BRAVE_API_KEY'],{brave:['BRAVE_API_KEY']}).brave.missing,[]));
+test('ceo not done with blockers',()=>assert.equal(ceoCycle({}).status,'NOT DONE'));
