@@ -34,7 +34,7 @@ Set these on the server/hosting provider, never inside the Android app:
 | `ALLOWED_ORIGINS` | Optional comma-separated browser origins allowed by CORS |
 | `SUPABASE_URL` | Supabase project URL for cloud accounts and workspace storage |
 | `SUPABASE_ANON_KEY` | Supabase publishable/anon key used for email-password authentication and user-token validation |
-| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend to store user-scoped workspace records; never put it in the app or GitHub |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private server-only key used by the backend for user-scoped workspace records and specialist run history; never put it in the app or GitHub |
 
 Never commit real secrets to GitHub or put provider keys or the Supabase service-role key in the Android app.
 
@@ -50,7 +50,7 @@ OpenAI and Gemini are both supported by the backend. Set `AI_PROVIDER` to choose
 
 The app stores its Supabase access and refresh tokens in encrypted native secure storage on Android (with browser storage used only for web builds), refreshes expired sessions during cloud sync, and sends the access token to the backend. The backend validates that token with Supabase Auth and uses the verified user ID for workspace reads and writes. The service-role key is only used server-side. Workspace rows also have row-level security policies as a database safeguard.
 
-Projects, tasks, opportunities, notes, customer records, cashbook entries and approval records sync as one JSON workspace document. AI chat history and specialist run history remain device-local in this first cloud-sync phase. Signing out stops cloud sync but leaves the existing local workspace on the device.
+Projects, tasks, opportunities, notes, customer records, cashbook entries and approval records sync as one JSON workspace document. Specialist run history is saved locally first and can sync to the owner's gojo_agent_runs table after sign-in and schema setup. AI chat history remains device-local. If cloud history is unavailable, local run history remains available. Signing out stops cloud sync but leaves the existing local workspace on the device.
 
 If the server is not configured with all three Supabase variables, account and cloud-workspace endpoints return a clear setup error. The cloud setup cannot become live until the Supabase project and server secrets are configured.
 
@@ -75,6 +75,10 @@ Refreshes an expired Supabase account session using the refresh token.
 ### GET /api/workspace and POST /api/workspace
 
 Require the backend bearer token and a valid Supabase user access token in the `x-gojo-user-token` header. Reads and writes are scoped to the verified Supabase user ID. Workspace payloads are limited to 1 MB.
+
+### GET /api/runs and POST /api/runs
+
+Require the backend bearer token and a valid Supabase user access token in the x-gojo-user-token header. The backend verifies the token with Supabase Auth and scopes run-history reads and writes to that authenticated user. Run history is limited to the latest 20 records. Apply backend/supabase/schema.sql before enabling this feature.
 
 ### POST /api/chat
 
