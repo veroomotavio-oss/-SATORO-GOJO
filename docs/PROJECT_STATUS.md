@@ -132,3 +132,11 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Code commit: `409c8692ed8a47ffd509e1984a705ae44d4828db`.
 - This is a correctness fix; CI/typecheck/web export and deployment smoke remain pending for the latest main commit.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — reject incomplete successful API response bodies (verification pending)
+- Extended the timeout/readability hardening to the shared API client: successful HTTP responses with invalid, truncated or timed-out JSON bodies now raise a clear incomplete-response error instead of silently becoming an empty object.
+- Non-success HTTP responses still retain a safe empty-object fallback so the existing server error message handling remains available.
+- This protects discovery, planning, specialist execution, account, cloud workspace and cloud-run flows from interpreting unreadable success bodies as empty/default data.
+- Code commit: `086eeefdd8563656b0220b6424d2349f694ee07e`.
+- CI and deployment verification are pending for this commit. Acceptance remains **NOT DONE**.
