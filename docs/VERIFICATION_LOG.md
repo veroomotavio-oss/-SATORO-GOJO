@@ -97,3 +97,12 @@ Acceptance remains **NOT DONE**.
 - Deployment smoke run [51536665144](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51536665144) passed on the exact same commit; backend health and web application checks both passed.
 - The timeout change is therefore included in a CI- and deployment-smoke-verified main checkpoint. No claim is made that a live AI call, authenticated user flow, cloud sync or Android install was tested by these workflows.
 - Acceptance remains **NOT DONE** while the real-service, cloud/multi-device, Android, research, autonomy and production security/operations gates remain open.
+
+
+## 2026-12-24 — AI Connection timeout coverage (pending verification)
+- Exported the shared 45-second client request helper from `src/gojo-api.ts` and replaced unbounded `fetch` calls in `app/connection.tsx` for health, authenticated status and live AI provider tests.
+- Code commits: `b8223d8aef0b37747212f112a577f338e893887e`, `ca804469992e28fabae5713a1d79ec694f75607e`.
+- Documentation commits: README `0c4eb7f11f23221414cb74ce160b22f654829227`; roadmap `8c889f7139af036f111734d4a6fbd7c5e9f4ad66`.
+- CI and deployment smoke workflows are pending/running for the changed code and latest main. No pass is claimed for this change yet.
+- Prior checkpoint `a554ecadc7da8b20b336044b058698098cfd216e` remains verified by validation run `51536665112` and deployment smoke run `51536665144`.
+- Acceptance remains **NOT DONE**.
