@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest code checkpoint: `7be86a23c7b11b5647eef0b1c05525d2e7885759`. Validation run `51540252290` passed on this exact code commit, including the corrected Unicode bearer-token regression test. Latest-main validation run `51540285742` also passed on documentation-only main commit `2d05c4177656d15f98ed0b8bd49c7d8b7bf8c6fa`. Deployment smoke run `51540285776` for that latest-main commit was still queued at the time of this update; do not claim it passed until checked.
+- Latest code checkpoint: `7be86a23c7b11b5647eef0b1c05525d2e7885759`. Validation run `51540252290` passed on this exact code commit, including the corrected Unicode bearer-token regression test. Current main documentation checkpoint: `1b4f9ba879716c5c945ce4354ad0dd84a395ef09`. Latest-main validation run `51540668781` passed on that exact main commit: backend syntax, complete backend tests, TypeScript typecheck and Expo web export. Latest-main deployment smoke run `51540668829` also passed on that exact commit; its public backend-health and web-application checks both completed successfully.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -195,3 +195,13 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - Deployment smoke run [51540285776](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540285776) was queued and had not started when this entry was prepared. Recheck the newest main commit's deployment smoke before treating the latest deployment as verified.
 - The auth fix compares UTF-8 byte buffers safely before `timingSafeEqual`; the regression case uses a header-compatible Latin-1 character with a different UTF-8 byte length and expects HTTP 401 rather than a server error.
 - Acceptance remains **NOT DONE**; real account/AI, production cloud sync and multi-device, Android APK/device, live research, autonomous operations, integrations and production security/operations gates remain open.
+
+
+## 2026-12-24 — latest-main validation and deployment smoke confirmed
+- Current main checkpoint: `1b4f9ba879716c5c945ce4354ad0dd84a395ef09`.
+- Validation workflow [51540668781](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540668781) passed on the exact current main commit. Its completed steps include backend syntax, the full backend test suite, TypeScript typecheck and Expo web export.
+- Deployment smoke workflow [51540668829](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540668829) passed on the exact current main commit. Public backend-health and web-application availability checks both completed successfully.
+- The Unicode bearer-token regression is included in the full backend test suite and has passed.
+- These are automated code and public endpoint smoke checks only. They do not establish a real authenticated AI call, live account use, cloud sync being enabled, successful two-device conflict recovery, Android APK/device acceptance, live market-source verification or autonomous external business operations.
+- Open acceptance issues: #14 cloud sync multi-device acceptance; #15 live source-backed market research; #16 EAS Android build and physical-device acceptance; #23 real production AI provider and authenticated client flows.
+- Current release decision: **NOT DONE**. Keep the product status open until each applicable release gate has direct evidence.
