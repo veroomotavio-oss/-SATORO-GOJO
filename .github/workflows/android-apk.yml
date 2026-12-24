@@ -67,26 +67,35 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### EAS build completed\n\n- Build ID: `' + build.id + '`\n- Commit: `' + process.env.GITHUB_SHA + '`\n');
           NODE
 
-      - name: Download completed APK
-        run: eas build:download --build-id "${{ steps.build.outputs.build_id }}" --non-interactive
+      - name: Retrieve completed build artifact URL
+        run: |
+          eas build:view "${{ steps.build.outputs.build_id }}" --json > eas-build-view.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const payload = JSON.parse(fs.readFileSync('eas-build-view.json', 'utf8'));
+          const build = payload.build || payload;
+          const artifactUrl = build.artifacts?.buildUrl || build.artifacts?.applicationArchiveUrl;
+          if (typeof artifactUrl !== 'string') throw new Error('EAS build details did not include a downloadable artifact URL.');
+          const url = new URL(artifactUrl);
+          if (url.protocol !== 'https:' || url.username || url.password) throw new Error('EAS returned an invalid artifact URL.');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'BUILD_ARTIFACT_URL=' + artifactUrl + '\\n');
+          NODE
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Verify APK artifact
+      - name: Download and verify APK artifact
         run: |
-          APK_PATH="$(find . -maxdepth 3 -type f -iname '*.apk' -print -quit)"
-          if [ -z "$APK_PATH" ]; then
-            echo "::error::EAS completed but no APK file was downloaded."
+          mkdir -p release-artifacts
+          if ! curl --fail --location --silent --show-error "$BUILD_ARTIFACT_URL" -o release-artifacts/satoro-gojo-preview.apk 2>download-error.log; then
+            echo "::error::EAS build completed, but its APK artifact could not be downloaded."
             exit 1
           fi
-          SIZE="$(stat -c%s "$APK_PATH")"
+          SIZE="$(stat -c%s release-artifacts/satoro-gojo-preview.apk)"
           if [ "$SIZE" -lt 1000000 ]; then
             echo "::error::Downloaded APK is unexpectedly small ($SIZE bytes)."
             exit 1
           fi
-          unzip -t "$APK_PATH" >/dev/null
-          mkdir -p release-artifacts
-          cp "$APK_PATH" release-artifacts/satoro-gojo-preview.apk
+          unzip -t release-artifacts/satoro-gojo-preview.apk >/dev/null
           echo "- APK: `satoro-gojo-preview.apk` ($SIZE bytes)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Android APK artifact
