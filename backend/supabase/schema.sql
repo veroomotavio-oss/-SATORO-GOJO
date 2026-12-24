@@ -29,8 +29,10 @@ create policy "Owners can update their GOJO workspace"
   with check ((select auth.uid()) = user_id);
 
 revoke all on table public.gojo_workspaces from public, anon, authenticated, service_role;
-grant select, insert, update on public.gojo_workspaces to authenticated, service_role;
-grant usage, select on sequence public.gojo_workspaces_id_seq to authenticated, service_role;
+grant select on public.gojo_workspaces to authenticated;
+grant select, insert, update on public.gojo_workspaces to service_role;
+revoke all on sequence public.gojo_workspaces_id_seq from public, anon, authenticated, service_role;
+grant usage, select on sequence public.gojo_workspaces_id_seq to service_role;
 
  
 -- Durable, owner-scoped history for specialist work products.
