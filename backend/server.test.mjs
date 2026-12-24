@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { getDeletedNoteIds, hasDeleteEditConflict, mergeNotes } from '../src/workspace-merge.mjs';
 
 const TOKEN = 'test-gojo-token';
 let backend;
@@ -787,4 +788,26 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
     if (child.exitCode === null) child.kill('SIGTERM');
     if (searchMock.listening) await new Promise(resolve => searchMock.close(resolve));
   }
+});
+
+test('workspace note merge preserves local and cloud tombstones without resurrecting deleted notes', () => {
+  const local = [{ id: 'keep', title: 'Local note' }, { id: 'deleted-local', title: 'Remove me' }];
+  const remote = [{ id: 'keep', title: 'Cloud note' }, { id: 'deleted-local', title: 'Old cloud copy' }, { id: 'remote-only', title: 'Remote note' }];
+  const deleted = ['deleted-local', 'deleted-remote'];
+  const merged = mergeNotes(local, remote, deleted);
+  assert.deepEqual(merged, [{ id: 'keep', title: 'Local note' }, { id: 'remote-only', title: 'Remote note' }]);
+});
+
+test('workspace note deletion conflicts are detected in both delete-versus-edit directions', () => {
+  const localNotes = [{ id: 'local-edit', title: 'Edited locally' }];
+  const remoteNotes = [{ id: 'local-edit', title: 'Old cloud copy' }, { id: 'remote-delete', title: 'Edited locally' }];
+  assert.equal(hasDeleteEditConflict(localNotes, ['remote-delete'], remoteNotes, []), true);
+  assert.equal(hasDeleteEditConflict(localNotes, [], remoteNotes, ['local-edit']), true);
+  assert.equal(hasDeleteEditConflict(localNotes, [], remoteNotes, []), false);
+});
+
+test('workspace deleted-note IDs are read defensively from older and malformed snapshots', () => {
+  assert.deepEqual(getDeletedNoteIds({ deletedNoteIds: ['a', 2, 'b'] }), ['a', 'b']);
+  assert.deepEqual(getDeletedNoteIds({}), []);
+  assert.deepEqual(getDeletedNoteIds(null), []);
 });
