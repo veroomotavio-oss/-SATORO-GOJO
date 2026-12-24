@@ -4,12 +4,12 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main before this status-file update: `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`.
+- Current main before this status-file update: `5eccc632e82de2307ae06c0c6f774f618e307ae5`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- The prior checkpoint `86ae49c07cec429c798f45e461bdceeafb5d1941` passed validation run `51531369283` and deployment smoke run `51531369192`. Newer UI changes for truthful dashboard sync status (`3a7f4ef15d5001bd2062dc106df49c3ed5e`), account form validation (`7b28ea526b241dfc8122490afdaf4c3a8d88bde2`) and accurate Supabase setup messaging (`034282e5bddf2e99100545d65b8dd06a6d698f20`) have been committed; the newest validation and deployment checks must pass before this newer checkpoint is considered verified.
+- Latest code/documentation checkpoint `5eccc632e82de2307ae06c0c6f774f618e307ae5` passed validation run `51532518111` (backend syntax, all backend tests, TypeScript typecheck and web export) and deployment smoke run `51532518109` (exact-commit backend health and web-root checks). Both Render services report this commit live. This checkpoint includes the dashboard cloud/local status indicator, cashbook income/expense/net-recorded metrics, account form validation and accurate Supabase setup messaging.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
@@ -20,7 +20,7 @@ Last verified: 2026-12-24
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
 - The Render environment-variable listing contains AI configuration and origin settings but does not list `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`. Cloud workspace sync is therefore not enabled on this backend, despite the database migrations having been applied. The app must remain local-storage-only until these backend settings are deliberately configured.
-- The deployment smoke workflow was corrected so optional cloud sync is reported as a notice rather than treated as a mandatory deployment failure. It still requires exact backend/web commit identity plus AI/auth configuration. Latest smoke run `51531369192` passed.
+- The deployment smoke workflow was corrected so optional cloud sync is reported as a notice rather than treated as a mandatory deployment failure. It still requires exact backend/web commit identity plus AI/auth configuration. Latest smoke run `51532518109` passed.
 - The public web root's exact-commit check and authenticated account/API flows have not yet been verified from a real client.
 
 ## Supabase checkpoint
