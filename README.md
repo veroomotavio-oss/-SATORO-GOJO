@@ -10,15 +10,15 @@ A black-and-purple business workspace for web and Android, built with Expo and R
 - GOJO AI chat, structured CEO planning and specialist-role draft generation.
 - Customer/lead records, a manual cashbook and an owner approval register.
 - Local workspace persistence.
-- Optional Supabase email/password accounts and cloud workspace sync for projects, tasks, opportunities, notes, customers, cashbook entries and approvals when the Supabase backend is configured.
+- Optional Supabase email/password accounts, owner-scoped cloud workspace sync, and durable cloud history for specialist runs when the Supabase backend and schema are configured.
 
 ## Important capability boundaries
 
 - Opportunity discovery currently generates AI hypotheses. It does not browse live sources, verify customer demand, confirm competitor prices or establish legal requirements.
 - Specialist execution generates internal drafts and analyses. It does not publish websites, send messages, hire people, spend money or operate external accounts.
 - The approval register records decisions; approving a record does not itself perform an external action.
-- AI chat history and specialist run history remain on the device in this version.
-- Cloud account and sync code is implemented, but it only works after the Supabase project, database schema and private server environment variables are configured.
+- AI chat history remains on the device. Specialist run history is saved locally first and can sync to an owner-scoped Supabase table when the account and backend are configured.
+- Cloud account, workspace sync and agent-run history require the Supabase project, database schema and private server environment variables to be configured. Cloud history gracefully falls back to local storage when unavailable.
 - A GitHub commit does not deploy the backend to Render or create an Android APK.
 
 ## Free-first approach
@@ -67,6 +67,7 @@ In the app, save the HTTPS backend URL and matching access token in AI Connectio
 - `POST /api/execute`: internal specialist drafts and analyses only.
 - `POST /api/account/signup`, `/api/account/login` and `/api/account/refresh`: Supabase-backed account sessions.
 - `GET /api/workspace` and `POST /api/workspace`: user-scoped cloud workspace sync.
+- `GET /api/runs` and `POST /api/runs`: authenticated, owner-scoped specialist run history.
 
 ## Production work still required
 
