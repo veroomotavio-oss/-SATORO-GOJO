@@ -238,3 +238,14 @@ Acceptance remains **NOT DONE**.
 - No credentials, production settings, provider configuration, user data or paid services were changed.
 - Pending: verify the exact resulting main commit's full CI and Render deployment smoke before treating this change as shipped.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — account validation correction verified
+- Code commit: `31132fd159e10f568e3e5cee1ed9cd27c6165012`.
+- Validation workflow [51543399573](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51543399573) completed successfully on the exact code commit. `npm install`, backend syntax check, `npm test`, TypeScript typecheck and Expo web export passed. `npm test` includes the existing backend suite and the new account-validation tests.
+- Deployment smoke workflow [51543399597](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51543399597) completed successfully on the same commit; backend health and web availability passed.
+- Render confirmed backend deploy `dep-dcmd8op5efls73apsh40` and web deploy `dep-dcmd8op5efls73apsh20` live on the same code commit.
+- The cloud-account form now uses a shared, length-bounded email validator. Regression tests cover valid ordinary/plus-tagged/subdomain addresses, surrounding whitespace, malformed values, non-string input and overlong input.
+- No secrets, production configuration, paid services or user data were changed.
+- These checks establish code quality and public deployment availability only; they do not prove real account signup/login, live AI, cloud multi-device sync or Android device acceptance.
+- Acceptance remains **NOT DONE**.

@@ -4,7 +4,7 @@ Last reviewed: 2026-12-24
 
 ## Repository and deployment evidence
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Latest verified application/code checkpoint: `34a36d25b09a5f67b1b584c43c8f3f2fcc505e29`.
+- Latest verified application/code checkpoint: `31132fd159e10f568e3e5cee1ed9cd27c6165012`.
 - Validation workflow [51541982319](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541982319) passed on that exact commit: dependency installation, backend syntax check, complete backend tests, TypeScript typecheck and Expo web export.
 - Deployment smoke workflow [51541982096](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51541982096) passed on the same commit: backend health and web availability checks.
 - Render independently confirmed backend deploy `dep-dcmd4m4kuhkc73cav4ng` and web deploy `dep-dcmd4m37ep3c73egdqug` live on that exact commit.
@@ -57,3 +57,13 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
 - The code is committed in the same checkpoint as this status update. TypeScript, all tests, web export and deployment smoke must pass on the exact new main commit before this correction is considered verified.
 - This fix validates input shape only; the identity provider remains authoritative for account creation and confirmation.
 - Acceptance status remains **NOT DONE**.
+
+
+## 2026-12-24 — account validation fix verified
+- Latest verified application/code checkpoint: `31132fd159e10f568e3e5cee1ed9cd27c6165012`.
+- Validation workflow [51543399573](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51543399573) passed on that exact commit. Dependency installation, backend syntax check, `npm test` (backend plus new account-validation regression tests), TypeScript typecheck and Expo web export all passed.
+- Deployment smoke workflow [51543399597](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51543399597) passed on the same exact commit. Backend health and web application checks both passed.
+- Render backend deploy `dep-dcmd8op5efls73apsh40` and web deploy `dep-dcmd8op5efls73apsh20` were both reported live on the exact code commit.
+- Fixed the over-escaped email validation pattern in the cloud account form. The shared validator trims input, rejects malformed/overlong values and is covered by automated Node tests.
+- Live signup/login, confirmation and cross-device cloud behavior remain unverified; this input-validation fix does not close issue #23 or #14.
+- Release acceptance remains **NOT DONE**.
