@@ -684,11 +684,11 @@ test('cloud workspace rejects stale revisions and accepts the current revision',
 
 test('workspace schema prevents authenticated direct writes around revision checks', async () => {
   const schema = await readFile(new URL('./supabase/schema.sql', import.meta.url), 'utf8');
-  assert.match(schema, /grant select on public\\.gojo_workspaces to authenticated;/i);
-  assert.match(schema, /grant select, insert, update on public\\.gojo_workspaces to service_role;/i);
+  assert.match(schema, /grant select on public\.gojo_workspaces to authenticated;/i);
+  assert.match(schema, /grant select, insert, update on public\.gojo_workspaces to service_role;/i);
   assert.match(schema, /drop policy if exists "Owners can insert their GOJO workspace"/i);
   assert.match(schema, /drop policy if exists "Owners can update their GOJO workspace"/i);
-  assert.doesNotMatch(schema, /grant\\s+[^;]*\\b(insert|update)\\b[^;]*\\bto\\s+authenticated/i);
-  assert.match(schema, /grant execute on function public\\.gojo_save_workspace\\(uuid, jsonb, bigint\\) to service_role;/i);
-  assert.match(schema, /revoke all on function public\\.gojo_save_workspace\\(uuid, jsonb, bigint\\) from public, anon, authenticated;/i);
+  assert.doesNotMatch(schema, /grant\s+[^;]*\b(insert|update)\b[^;]*\bto\s+authenticated/i);
+  assert.match(schema, /grant execute on function public\.gojo_save_workspace\(uuid, jsonb, bigint\) to service_role;/i);
+  assert.match(schema, /revoke all on function public\.gojo_save_workspace\(uuid, jsonb, bigint\) from public, anon, authenticated;/i);
 });
