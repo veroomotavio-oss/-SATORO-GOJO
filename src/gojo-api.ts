@@ -219,11 +219,11 @@ async function accountRequest(path: string, email: string, password: string) {
 }
 
 export async function fetchCloudWorkspace(accessToken: string) {
-  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'GET') as { data: Record<string, unknown> | null; updatedAt: string | null };
+  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'GET') as { data: Record<string, unknown> | null; updatedAt: string | null; revision: number };
 }
 
-export async function saveCloudWorkspace(accessToken: string, workspace: Record<string, unknown>) {
-  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'POST', workspace) as { saved: boolean; updatedAt: string };
+export async function saveCloudWorkspace(accessToken: string, workspace: Record<string, unknown>, expectedRevision: number) {
+  return await cloudWorkspaceRequest('/api/workspace', accessToken, 'POST', workspace, expectedRevision) as { saved: boolean; updatedAt: string; revision: number };
 }
 
 async function refreshCloudAccessToken(): Promise<string | null> {
@@ -244,7 +244,7 @@ async function refreshCloudAccessToken(): Promise<string | null> {
   return data.accessToken;
 }
 
-async function cloudWorkspaceRequest(path: string, accessToken: string, method: 'GET' | 'POST', workspace?: Record<string, unknown>) {
+async function cloudWorkspaceRequest(path: string, accessToken: string, method: 'GET' | 'POST', workspace?: Record<string, unknown>, expectedRevision?: number) {
   const { url, token } = await getBackendSettings();
   if (!url || !token) throw new Error('Backend connection is not configured.');
   const send = (userToken: string) => fetch(url + path, {
@@ -254,7 +254,7 @@ async function cloudWorkspaceRequest(path: string, accessToken: string, method: 
       authorization: 'Bearer ' + token,
       'x-gojo-user-token': userToken,
     },
-    ...(method === 'POST' ? { body: JSON.stringify({ data: workspace }) } : {}),
+    ...(method === 'POST' ? { body: JSON.stringify({ data: workspace, expectedRevision }) } : {}),
   });
   let response = await send(accessToken);
   if (response.status === 401) {
