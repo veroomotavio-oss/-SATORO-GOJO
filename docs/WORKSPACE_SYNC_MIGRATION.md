@@ -29,6 +29,7 @@ Cloud workspace saves now use optimistic concurrency control. Each device reads 
 - New workspace rows start at revision 1. A missing workspace is represented to the client as revision 0 and can be created only if no row already exists.
 - The backend derives `user_id` from the validated Supabase access token. It does not accept a client-supplied owner ID.
 - The RPC is executable only by `service_role`; its user ID is supplied by the backend after Supabase token verification.
+- The RPC uses SECURITY INVOKER with an empty search_path, not SECURITY DEFINER. The backend service role already has the narrowly granted table/sequence privileges it needs; this avoids running the public RPC with the function owner's elevated privileges.
 - Older app versions that omit `expectedRevision` will receive HTTP 400 for cloud workspace saves. Update clients together with the backend.
 - Never copy Supabase service-role keys or other secrets into this repository.
 
