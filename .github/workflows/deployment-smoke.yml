@@ -32,12 +32,17 @@ jobs:
             body="$(cat "$response_file" 2>/dev/null || true)"
             rm -f "$response_file"
             if [ "$status" = "200" ] && printf '%s' "$body" | jq -e --arg expected "$EXPECTED_COMMIT" '.ok == true and .service == "satoro-gojo-backend" and .commit == $expected' >/dev/null 2>&1; then
-              if ! printf '%s' "$body" | jq -e '.aiConfigured == true and .authenticationConfigured == true and .cloudConfigured == true' >/dev/null 2>&1; then
-                echo "Backend is on the expected commit but a required provider/auth/cloud setting is false:"
+              if ! printf '%s' "$body" | jq -e '.aiConfigured == true and .authenticationConfigured == true' >/dev/null 2>&1; then
+                echo "Backend is on the expected commit but AI or authentication is not configured:"
                 printf '%s' "$body" | jq '{aiConfigured,authenticationConfigured,cloudConfigured,aiProvider,aiModel}'
                 exit 1
               fi
-              echo "Backend health reports the expected commit and AI, authentication and cloud configuration."
+              cloud_configured="$(printf '%s' "$body" | jq -r '.cloudConfigured // false')"
+              if [ "$cloud_configured" != "true" ]; then
+                echo "::notice::Cloud workspace sync is optional and is not configured; this deployment will use local workspace storage."
+              fi
+              echo "Backend health reports the expected commit and required AI/auth configuration."
+              printf '%s' "$body" | jq '{aiConfigured,authenticationConfigured,cloudConfigured,aiProvider,aiModel}'
               exit 0
             fi
             echo "Backend readiness mismatch (attempt $attempt/36): HTTP $status"
