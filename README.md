@@ -55,6 +55,10 @@ Press `w` for web, or scan the Expo QR code with Expo Go for Android development
 
 Android cloud builds use Expo Application Services (EAS) and require a configured EAS project and account.
 
+## Deployment verification
+
+The `.github/workflows/deployment-smoke.yml` workflow runs after pushes to `main` and can also be started manually. It waits for the public backend health endpoint and web root to return the expected responses after Render deploys. This is a public availability check only; authenticated account, AI-provider and multi-device cloud tests still require separate acceptance testing.
+
 ## Validation
 
 ```bash
