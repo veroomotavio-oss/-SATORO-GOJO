@@ -4,11 +4,13 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main includes PR #13 plus documentation commits; latest verified documentation commit: `c6cdedb1519796c2af19b0110b04f73a7d158634`.
+- Current main includes PR #13 and subsequent documentation updates; latest verified project-status checkpoint is being updated in this commit.
 - PR #13 (baseline browser security headers) is merged. README now documents the new API response protections.
 - GitHub Actions run `51513982369` for PR #13 completed successfully. Backend syntax check, backend test suite, TypeScript typecheck and web export build all passed.
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
 - Open release-blocking issue: #14, conflict-safe multi-device workspace sync. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/14
+- Open release-blocking issue: #15, evidence-backed live market research. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/15
+- Open release-blocking issue: #16, EAS Android build and physical-device release verification. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16
 
 ## Render deployment checkpoint
 - Web service: https://satoro-gojo-web.onrender.com — previously reported live for commit `cf6a5f6`.
@@ -31,8 +33,8 @@ Last verified: 2026-12-24
 ## Remaining acceptance work — not DONE
 1. **Live deployment:** confirm Render has deployed the latest `main` commit; test web root, backend `/health`, authenticated `/api/status` and actual provider connectivity.
 2. **Authentication/cloud:** verify signup/login/refresh, owner-scoped cloud workspace and agent history, recovery and multi-device conflict behavior. Complete issue #14 before treating cloud sync as production-safe.
-3. **Android release:** verify Expo project ownership and EAS configuration, confirm `EXPO_TOKEN` availability without exposing it, run the manual APK workflow, inspect its artifact, install on a real Android device and test launch/navigation/network/auth flows.
-4. **Market research:** add genuine live-source research, source citations and evidence capture. Current opportunity discovery produces AI hypotheses; it does not verify demand, competitors, prices or local legal requirements.
+3. **Android release:** complete issue #16: verify Expo project ownership and EAS configuration, confirm `EXPO_TOKEN` availability without exposing it, run the manual APK workflow, inspect its artifact, install on a real Android device and test launch/navigation/network/auth flows.
+4. **Market research:** complete issue #15: genuine live-source research, source citations and evidence capture. Current opportunity discovery produces AI hypotheses; it does not verify demand, competitors, prices or local legal requirements.
 5. **Autonomous operations:** implement durable background workers, scheduling, monitoring, retries/recovery and an auditable activity trail. Current specialist runs produce internal drafts and analyses only.
 6. **External integrations:** implement official publishing, messaging, payments and account integrations with scoped permissions, audit logs and explicit owner approval for consequential actions.
 7. **Production resilience/security:** complete persistent distributed rate limiting, monitoring, backups and restore drills, multi-device conflict resolution and an independent security review.
