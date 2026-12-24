@@ -33,3 +33,5 @@ services:
         value: https://api.openai.com/v1
       - key: BRAVE_SEARCH_API_KEY
         sync: false
+      - key: APPROVAL_SIGNING_SECRET
+        sync: false
