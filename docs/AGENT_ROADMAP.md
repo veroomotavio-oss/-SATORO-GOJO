@@ -1,42 +1,30 @@
 # GOJO AI Agent — implementation roadmap
 
 ## Product rule
-Free-first until revenue. Keep the app usable without a paid AI key. Do not put provider secrets in the Expo client.
+Free-first until revenue. The workspace remains useful without a paid AI key. Provider credentials and the Supabase service-role key stay on the backend host.
 
-## Stage 1 — Agent foundation (current commit)
-- Agent workspace screen.
-- Task intake connected to the existing local project/task store.
-- Explicit provider disconnected state; no fake AI replies or claimed autonomous actions.
+## Implemented foundation
+- GOJO chat, structured CEO planning and specialist-role draft generation through the server-side AI gateway.
+- Automatic generation of three zero-capital-first opportunity proposals; these are AI hypotheses, not live market research or verified customer demand.
+- Project creation, prioritized task queues, task completion, notes, customer/lead records, a manual cashbook and an owner approval register.
+- Local workspace persistence plus optional authenticated, owner-scoped Supabase workspace sync.
+- Local-first specialist run history with optional owner-scoped cloud history through authenticated /api/runs endpoints.
+- Bounded retry handling for transient AI provider HTTP, network and timeout failures.
+- Backend regression tests, TypeScript type checking and web production export in CI.
 
-## Stage 2 — Secure AI gateway
-- Add a small server-side API with provider-neutral adapter interface.
-- Keep keys in server environment variables.
-- Add usage limits, error handling and cost visibility.
-- Start with a genuinely free/local option where feasible; compare current free tiers before selecting a provider.
+## Current limits — not complete
+- Opportunity discovery does not browse live sources, cite current market evidence, verify demand, confirm competitor prices or establish legal requirements.
+- Specialist roles create internal plans, drafts and analyses. They are not independent background workers and do not autonomously create or operate businesses.
+- The app does not publish websites, send messages, hire people, spend money, move funds or operate external accounts.
+- AI chat history remains device-local. Cloud workspace and run-history features require the owner's Supabase project, schema and private backend environment variables.
+- A successful GitHub build does not prove that the live Render backend, provider credentials, Supabase project or installed Android app are correctly configured.
 
-## Stage 3 — Opportunity discovery
-- Generate three zero-capital-first proposals with assumptions, validation steps and risks.
-- Keep proposals separate from approved projects; owner approval is required before creating a project.
-- Current limitation: model-generated options are not live market research and must not be presented as verified demand.
-
-## Stage 4 — Verified market research
-- Add approved live research sources and citations before calling an opportunity researched or validated.
-- Compare local market requirements and platform restrictions; never present model-generated estimates as verified facts.
-
-## Stage 5 — Business operations
-- Customer/contact records, offers, project pipeline, invoices and basic reporting.
-- Cloud database and authentication before multi-device or multi-user use.
-
-## Stage 6 — Integrations and execution
-- Official provider integrations only.
-- Email and messaging drafts first; sending requires user approval.
-- Payment links/invoices via a payment processor; never store card details.
-- Audit log, permissions, rate limits and spending caps.
-
-## Stage 7 — Controlled autonomy
-- User-configurable permissions.
-- Read-only, prepare-for-approval and approved-automation modes.
-- Confirm before external communication, purchases, financial transfers, account changes or irreversible actions.
+## Next stages
+1. **Live research:** approved web/data sources, citations, freshness indicators and evidence-backed local market checks.
+2. **Operational execution:** website/content preparation and customer workflows, with official integrations and auditable owner permissions.
+3. **Background work:** durable job queue, scheduled workers, retry/dead-letter handling, monitoring and clear run status.
+4. **Controlled autonomy:** read-only, prepare-for-approval and explicitly authorized automation modes. Require owner approval for external communication, spending, account changes and irreversible actions.
+5. **Production hardening:** persistent rate limiting, strict origin policy, audit logging, backup/restore drills, account recovery and security review.
 
 ## Acceptance rule
-A capability is marked complete only after it is implemented, tested against its real service and its limits are documented.
+Mark a capability complete only after it is implemented, tested against its real service and its limitations are documented. Never describe a generated proposal or draft as a verified result or completed external action.
