@@ -139,3 +139,12 @@ Acceptance remains **NOT DONE**.
 - These workflows do not establish that a real authenticated AI request succeeds, that production cloud sync is enabled or safe across devices, or that an APK has been built and installed on a physical Android device.
 - Earlier entries in this log that mark these specific code changes as pending are superseded by this exact-commit result.
 - Acceptance decision: **NOT DONE**. Issues #14, #15, #16 and #23 remain open; durable workers, official external integrations, monitoring, distributed rate limiting, backup/restore drills and independent security review remain incomplete.
+
+
+## 2026-12-24 — AI Connection success-state validation hardening (verification pending)
+- Code commit: `837deb0335e88805b8eb4b8d4ba6effa26d73830`.
+- Authenticated connection now requires an explicit `authenticated: true` response before it is reported as successful.
+- Live AI verification now requires HTTP success, `ok: true`, and non-empty provider and model identifiers; HTTP success alone is insufficient.
+- Each connection attempt resets its server-reachability indicator, and the catch path uses request-local health-check state to avoid stale React state affecting the current result.
+- Latest-main CI and deployment smoke checks have not yet been confirmed for this change.
+- Acceptance remains **NOT DONE**.
