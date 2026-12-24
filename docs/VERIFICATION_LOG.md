@@ -121,3 +121,10 @@ Acceptance remains **NOT DONE**.
 - Code commit: `409c8692ed8a47ffd509e1984a705ae44d4828db`.
 - CI and deployment smoke are pending for latest main; no pass claimed.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — API response-body validation (pending verification)
+- Added `readGojoResponseData` and replaced all eight silent JSON fallbacks in the shared client. Successful responses with unreadable/incomplete JSON now fail clearly; non-2xx responses retain the generic fallback for error extraction.
+- Code commit: `086eeefdd8563656b0220b6424d2349f694ee07e`.
+- Automated validation and deployment smoke are pending. No pass claimed.
+- Acceptance remains **NOT DONE**.
