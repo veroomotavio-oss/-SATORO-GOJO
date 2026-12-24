@@ -4,18 +4,18 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Current main before this status-file update: `86ae49c07cec429c798f45e461bdceeafb5d1941`.
+- Current main before this status-file update: `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
 - Current code checkpoint `947876206f0c2a68ed94bc32ec79c5b9df5f6e00` passed GitHub validation run `51530307582`: backend syntax, all backend tests (including new workspace tombstone/conflict tests), TypeScript typecheck and web export.
-- Latest main checkpoint `86ae49c07cec429c798f45e461bdceeafb5d1941` passed validation run `51531369283`: backend syntax, all backend tests, TypeScript typecheck and web export. Deployment smoke run `51531369192` passed both exact-commit backend health and web-root checks. Both Render services report this same commit live.
+- The prior checkpoint `86ae49c07cec429c798f45e461bdceeafb5d1941` passed validation run `51531369283` and deployment smoke run `51531369192`. A new dashboard sync-status clarity change is now committed at `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`; its validation and deployment checks are pending and must pass before this newer checkpoint is considered verified.
 - Superseded PRs #17, #18 and #20 were closed after their implementations were rebased and merged through #21 and #22.
 
 ## Render deployment checkpoint
 - Backend service: https://satoro-gojo-backend.onrender.com
 - Web service: https://satoro-gojo-web.onrender.com
-- Render confirmed both services successfully deployed commit `86ae49c07cec429c798f45e461bdceeafb5d1941`.
+- Render confirmed both services successfully deployed commit `86ae49c07cec429c798f45e461bdceeafb5d1941`; the newer dashboard UI commit `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e` is awaiting its deployment smoke verification.
 - Backend logs confirm Node started and Render reported the service live.
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
@@ -54,6 +54,7 @@ Post-migration checks confirmed:
 - Note deletion tombstones and explicit delete-versus-edit conflict detection so an older cloud snapshot cannot silently restore a deleted note.
 - Automated tests for note tombstone merging, both delete-versus-edit conflict directions and defensive handling of older/malformed snapshots.
 - Backend authentication, bounded request handling, AI retry handling, strict browser-origin allowlisting and baseline browser security response headers.
+- Home dashboard now distinguishes local-only storage, syncing, confirmed cloud sync, sync errors and unresolved conflicts instead of showing a generic green ready indicator.
 - GitHub validation workflow, public deployment smoke workflow and manual Android APK artifact workflow.
 
 ## Important capability and cost boundaries
@@ -66,7 +67,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** latest validation run `51531369283` and deployment smoke run `51531369192` passed for commit `86ae49c07cec429c798f45e461bdceeafb5d1941`; both Render services report that exact commit as live. Re-run these checks after subsequent code changes.
+1. **Current CI and deployment:** re-check validation and deployment smoke for latest commit `3a7f4ef15d5001bd2062dc106df49d5a59c3ed5e`; the previous commit's checks passed, but a new dashboard status change has been added since then.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
