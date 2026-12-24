@@ -169,3 +169,12 @@ SATORO GOJO is **not DONE** until current CI and deployments pass, live account 
 - The connection screen resets reachability state for each test and uses request-local health state to avoid stale state from earlier attempts.
 - These checks verify code and deployment smoke only. They do not replace real account sign-in, a real authenticated AI call from the app, cloud multi-device acceptance or Android device testing.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — bearer-token Unicode byte-length hardening
+- Backend code commit: `4ecd42f79ffa518ba897c7aca8dc0ad61e4be7b8`.
+- Regression-test commit: `c0ce11fd3b91682c33bfcbe5d365a6db34fbaeda`.
+- Fixed bearer-token comparison to compare UTF-8 byte-buffer lengths before calling `timingSafeEqual`. JavaScript string length is not equivalent to UTF-8 byte length; an equal-character-length Unicode token could otherwise trigger a buffer-length exception instead of a clean authentication rejection.
+- Added a regression case with a token that has the same JavaScript character length as the configured token but a different UTF-8 byte length. It must return HTTP 401, not a server error.
+- Validation and deployment smoke checks for this change are pending.
+- Acceptance remains **NOT DONE**.
