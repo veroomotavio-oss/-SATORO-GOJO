@@ -106,3 +106,11 @@ Acceptance remains **NOT DONE**.
 - CI and deployment smoke workflows are pending/running for the changed code and latest main. No pass is claimed for this change yet.
 - Prior checkpoint `a554ecadc7da8b20b336044b058698098cfd216e` remains verified by validation run `51536665112` and deployment smoke run `51536665144`.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — response-body timeout correction (pending verification)
+- Found and corrected a timeout lifecycle gap: the timer was cleared when fetch headers arrived, before response JSON was fully read.
+- `fetchGojoWithTimeout` now retains the AbortController timeout through `response.json()`, maps body-read aborts to a readable timeout error, and clears the timer when body parsing completes or fails.
+- Implementation commit: `632ecc788acb1d6cfa5b7054c464ae600a9f4abe`.
+- Automated verification and deployment smoke for this commit are pending; do not claim it passed until the latest-main workflows complete.
+- Acceptance remains **NOT DONE**.
