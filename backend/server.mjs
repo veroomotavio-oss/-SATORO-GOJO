@@ -350,6 +350,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       ok: true,
       service: 'satoro-gojo-backend',
+      commit: process.env.RENDER_GIT_COMMIT || null,
       aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)),
       aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported',
       aiModel: AI_MODEL || null,
