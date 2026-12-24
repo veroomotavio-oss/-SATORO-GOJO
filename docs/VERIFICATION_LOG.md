@@ -177,3 +177,22 @@ Acceptance remains **NOT DONE**.
 - Backend implementation commit `4ecd42f79ffa518ba897c7aca8dc0ad61e4be7b8` independently passed backend syntax and automated tests before the new regression test was added.
 - The corrected regression case and latest-main checks are pending; no pass is claimed until workflows finish.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — Unicode bearer-token regression verified by CI
+
+### Code and validation
+- Authentication byte-length fix: `4ecd42f79ffa518ba897c7aca8dc0ad61e4be7b8`.
+- Corrected regression-test fixture: `7be86a23c7b11b5647eef0b1c05525d2e7885759`.
+- Validation run [51540252290](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540252290) passed on the exact corrected code commit.
+- Backend syntax check, complete backend test suite (including the Unicode regression), TypeScript typecheck and Expo web export all passed.
+- Latest-main validation run [51540285742](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540285742) passed on documentation-only main commit `2d05c4177656d15f98ed0b8bd49c7d8b7bf8c6fa`.
+- The latest-main deployment smoke run [51540285776](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51540285776) was queued and had not started when this entry was written. No deployment-smoke pass is claimed here.
+
+### Regression detail
+- The first test fixture used an emoji, but Fetch rejected it at the HTTP header boundary before the backend received the request.
+- Replaced it with `é`, which is permitted by the header API and has a different UTF-8 byte length from its JavaScript character count.
+- The regression test now reaches the backend and verifies a clean HTTP 401 response rather than a buffer-length exception/server error.
+
+### Acceptance decision
+**NOT DONE.** CI verification is successful, but deployment smoke is still pending and real authenticated AI/account, cloud/multi-device, Android, live research, autonomous operations, integrations and production security/operations acceptance remain outstanding.
