@@ -9,6 +9,24 @@ export const ACCOUNT_REFRESH_TOKEN_KEY = 'satoro-gojo-cloud-refresh-token';
 export const ACCOUNT_EMAIL_KEY = 'satoro-gojo-cloud-account-email';
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+const CLIENT_REQUEST_TIMEOUT_MS = 45_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), CLIENT_REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error('The request timed out. Check your connection and try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+
 function getBackendError(data: any, fallback: string) {
   const message = typeof data?.error === 'string' ? data.error : fallback;
   const provider = data?.providerError;
@@ -45,7 +63,7 @@ export async function sendGojoMessage(message: string, history: ChatMessage[]) {
   const { url, token } = await getBackendSettings();
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
   if (!token) throw new Error('Add your backend access token in AI Connection first.');
-  const response = await fetch(url + '/api/chat', {
+  const response = await fetchWithTimeout(url + '/api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ message, history: history.slice(-12) }),
@@ -65,7 +83,7 @@ export async function discoverGojoOpportunities(context = 'Prioritize zero-capit
   const { url, token } = await getBackendSettings();
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
   if (!token) throw new Error('Add your backend access token in AI Connection first.');
-  const response = await fetch(url + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+token}, body:JSON.stringify({context}) });
+  const response = await fetchWithTimeout(url + '/api/discover', { method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+token}, body:JSON.stringify({context}) });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(getBackendError(data,'GOJO could not discover opportunities.'));
   if (!data.discovery || !Array.isArray(data.discovery.opportunities) || data.discovery.opportunities.length !== 3) throw new Error('The discovery service returned an invalid result.');
@@ -79,7 +97,7 @@ export async function createGojoPlan(goal: string): Promise<GojoPlan> {
   const { url, token } = await getBackendSettings();
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
   if (!token) throw new Error('Add your backend access token in AI Connection first.');
-  const response = await fetch(url + '/api/plan', {
+  const response = await fetchWithTimeout(url + '/api/plan', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ goal }),
@@ -112,7 +130,7 @@ export async function executeGojoPlan(goal: string, workstreams: GojoWorkstream[
   if (!url) throw new Error('Add and save your backend URL in AI Connection first.');
   if (!token) throw new Error('Add your backend access token in AI Connection first.');
   if (!workstreams.length || workstreams.length > 5) throw new Error('A plan with 1–5 specialist workstreams is required.');
-  const response = await fetch(url + '/api/execute', {
+  const response = await fetchWithTimeout(url + '/api/execute', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ goal, workstreams }),
@@ -152,7 +170,7 @@ export async function loadGojoRuns(): Promise<GojoExecutionRun[]> {
 async function cloudRunsRequest(method: 'GET' | 'POST', run?: GojoExecutionRun) {
   const { url, token } = await getBackendSettings();
   if (!url || !token) throw new Error('Backend connection is not configured.');
-  const send = (userToken: string) => fetch(url + '/api/runs', {
+  const send = (userToken: string) => fetchWithTimeout(url + '/api/runs', {
     method,
     headers: {
       ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
@@ -210,7 +228,7 @@ export async function signInCloudAccount(email: string, password: string) {
 async function accountRequest(path: string, email: string, password: string) {
   const { url, token } = await getBackendSettings();
   if (!url || !token) throw new Error('Set and save the backend URL and access token in AI Connection first.');
-  const response = await fetch(url + path, {
+  const response = await fetchWithTimeout(url + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
@@ -233,7 +251,7 @@ async function refreshCloudAccessToken(): Promise<string | null> {
   if (!refreshToken) return null;
   const { url, token } = await getBackendSettings();
   if (!url || !token) return null;
-  const response = await fetch(url + '/api/account/refresh', {
+  const response = await fetchWithTimeout(url + '/api/account/refresh', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
     body: JSON.stringify({ refreshToken }),
@@ -249,7 +267,7 @@ async function refreshCloudAccessToken(): Promise<string | null> {
 async function cloudWorkspaceRequest(path: string, accessToken: string, method: 'GET' | 'POST', workspace?: Record<string, unknown>, expectedRevision?: number) {
   const { url, token } = await getBackendSettings();
   if (!url || !token) throw new Error('Backend connection is not configured.');
-  const send = (userToken: string) => fetch(url + path, {
+  const send = (userToken: string) => fetchWithTimeout(url + path, {
     method,
     headers: {
       ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
