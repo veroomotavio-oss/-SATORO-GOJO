@@ -89,3 +89,11 @@
 - Required follow-up: confirm backend syntax/tests, TypeScript typecheck, web export and deployment smoke pass on the final main commit. Add a focused automated client timeout test if a suitable frontend test harness is introduced.
 
 Acceptance remains **NOT DONE**.
+
+## 2026-12-24 — client timeout change verified on latest main
+- Latest main commit: `a554ecadc7da8b20b336044b058698098cfd216e`.
+- Client timeout implementation: `c4029b65ad134187694b32accd2b70e19bd03d99`; related documentation updates: README `acb83ed96470818ebb8750fc6c9bb73c57734fd2`, roadmap `d14c1a8c2a5c7ae3c937c3dccf46c071c2ff5e2b`.
+- Validation run [51536665112](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51536665112) passed on the exact latest main commit. Dependency installation, backend syntax, backend test suite, TypeScript typecheck and Expo web export all passed.
+- Deployment smoke run [51536665144](https://github.com/veroomotavio-oss/-SATORO-GOJO/actions/runs/51536665144) passed on the exact same commit; backend health and web application checks both passed.
+- The timeout change is therefore included in a CI- and deployment-smoke-verified main checkpoint. No claim is made that a live AI call, authenticated user flow, cloud sync or Android install was tested by these workflows.
+- Acceptance remains **NOT DONE** while the real-service, cloud/multi-device, Android, research, autonomy and production security/operations gates remain open.
