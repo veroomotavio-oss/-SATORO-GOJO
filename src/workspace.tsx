@@ -11,12 +11,32 @@ export type Customer = { id: string; name: string; contact: string; notes: strin
 export type FinanceEntry = { id: string; title: string; amount: number; kind: 'Income' | 'Expense'; category: string; createdAt: string };
 export type ApprovalRequest = { id: string; title: string; description: string; status: 'Pending' | 'Approved' | 'Rejected'; createdAt: string; decidedAt?: string };
 export type Note = { id: string; title: string; body: string; category: string; createdAt: string };
-type Store = { ready: boolean; cloudStatus: 'local' | 'syncing' | 'synced' | 'error'; opportunities: Opportunity[]; projects: Project[]; tasks: Task[]; notes: Note[]; customers: Customer[]; financeEntries: FinanceEntry[]; approvals: ApprovalRequest[]; addCustomer: (name: string, contact: string, notes: string) => void; updateCustomerStage: (id: string, stage: Customer['stage']) => void; addFinanceEntry: (title: string, amount: number, kind: FinanceEntry['kind'], category: string) => void; addApproval: (title: string, description: string) => void; decideApproval: (id: string, status: 'Approved' | 'Rejected') => void; addOpportunity: (x: Omit<Opportunity,'id'|'status'|'createdAt'>) => void; approveOpportunity: (id: string) => void; addProject: (name: string, description: string) => void; addTask: (title: string, projectId: string, priority: Task['priority']) => void; toggleTask: (id: string) => void; addNote: (title: string, body: string, category: string) => void; deleteNote: (id: string) => void };
+type Store = { ready: boolean; cloudStatus: 'local' | 'syncing' | 'synced' | 'error' | 'conflict'; opportunities: Opportunity[]; projects: Project[]; tasks: Task[]; notes: Note[]; customers: Customer[]; financeEntries: FinanceEntry[]; approvals: ApprovalRequest[]; addCustomer: (name: string, contact: string, notes: string) => void; updateCustomerStage: (id: string, stage: Customer['stage']) => void; addFinanceEntry: (title: string, amount: number, kind: FinanceEntry['kind'], category: string) => void; addApproval: (title: string, description: string) => void; decideApproval: (id: string, status: 'Approved' | 'Rejected') => void; addOpportunity: (x: Omit<Opportunity,'id'|'status'|'createdAt'>) => void; approveOpportunity: (id: string) => void; addProject: (name: string, description: string) => void; addTask: (title: string, projectId: string, priority: Task['priority']) => void; toggleTask: (id: string) => void; addNote: (title: string, body: string, category: string) => void; deleteNote: (id: string) => void };
 const KEY = 'satoro-gojo-workspace-v1';
 const WorkspaceContext = createContext<Store | null>(null);
+const getRemoteRecords = <T extends { id: string }>(remote: unknown): T[] =>
+ Array.isArray(remote) ? remote.filter((item): item is T => Boolean(item && typeof item.id === 'string')) : [];
+const stableJson = (value: unknown): string => {
+ const normalize = (input: unknown): unknown => {
+  if (Array.isArray(input)) return input.map(normalize);
+  if (input && typeof input === 'object') {
+   const record = input as Record<string, unknown>;
+   return Object.fromEntries(Object.keys(record).sort().map(key => [key, normalize(record[key])]));
+  }
+  return input;
+ };
+ return JSON.stringify(normalize(value));
+};
+const hasRecordConflicts = <T extends { id: string }>(local: T[], remote: unknown): boolean => {
+ const remoteById = new Map(getRemoteRecords<T>(remote).map(item => [item.id, item]));
+ return (Array.isArray(local) ? local : []).some(item => {
+  const remoteItem = remoteById.get(item.id);
+  return Boolean(remoteItem && stableJson(item) !== stableJson(remoteItem));
+ });
+};
 const mergeRecords = <T extends { id: string }>(local: T[], remote: unknown): T[] => {
  const localItems = Array.isArray(local) ? local : [];
- const remoteItems = Array.isArray(remote) ? remote.filter((item): item is T => Boolean(item && typeof item.id === 'string')) : [];
+ const remoteItems = getRemoteRecords<T>(remote);
  const localIds = new Set(localItems.map(item => item.id));
  return [...localItems, ...remoteItems.filter(item => !localIds.has(item.id))];
 };
@@ -31,8 +51,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
  const [approvals,setApprovals]=useState<ApprovalRequest[]>([]);
  const [ready,setReady]=useState(false);
  const [cloudToken,setCloudToken]=useState<string|null>(null);
- const [cloudStatus,setCloudStatus]=useState<'local'|'syncing'|'synced'|'error'>('local');
+ const [cloudStatus,setCloudStatus]=useState<'local'|'syncing'|'synced'|'error'|'conflict'>('local');
  const cloudReady=useRef(false);
+ const cloudRevision=useRef(0);
  const approvingOpportunityIds=useRef(new Set<string>());
  const syncTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const syncQueue=useRef<Promise<void>>(Promise.resolve());
@@ -44,8 +65,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
  useEffect(()=>{ let alive=true; AsyncStorage.getItem(KEY).then(raw=>{ if(!alive)return; if(raw){try{const d=JSON.parse(raw);setOpportunities(d.opportunities||[]);setProjects(d.projects||[]);setTasks(d.tasks||[]);setNotes(d.notes||[]);setCustomers(d.customers||[]);setFinanceEntries(d.financeEntries||[]);setApprovals(d.approvals||[]);}catch{}} setReady(true); }).catch(()=>{if(alive)setReady(true);}); return ()=>{alive=false;}; },[]);
  useEffect(()=>{if(ready) AsyncStorage.setItem(KEY,JSON.stringify({opportunities,projects,tasks,notes,customers,financeEntries,approvals})).catch(()=>{});},[ready,opportunities,projects,tasks,notes,customers,financeEntries,approvals]);
  useEffect(()=>{let alive=true;const load=()=>{getSecureItem(ACCOUNT_ACCESS_TOKEN_KEY).then(token=>{if(alive)setCloudToken(token||null);}).catch(()=>{});};load();const unsubscribe=subscribeCloudAccount(load);return()=>{alive=false;unsubscribe();};},[]);
- useEffect(()=>{if(!ready)return;let alive=true;cloudReady.current=false;if(!cloudToken){setCloudStatus('local');return;}setCloudStatus('syncing');(async()=>{try{const remote=await fetchCloudWorkspace(cloudToken);if(!alive)return;const d=remote.data&&typeof remote.data==='object'?remote.data as Record<string,unknown>:{};const local=workspaceRef.current;const merged={opportunities:mergeRecords(local.opportunities,d.opportunities),projects:mergeRecords(local.projects,d.projects),tasks:mergeRecords(local.tasks,d.tasks),notes:mergeRecords(local.notes,d.notes),customers:mergeRecords(local.customers,d.customers),financeEntries:mergeRecords(local.financeEntries,d.financeEntries),approvals:mergeRecords(local.approvals,d.approvals)};if(!alive)return;setOpportunities(merged.opportunities);setProjects(merged.projects);setTasks(merged.tasks);setNotes(merged.notes);setCustomers(merged.customers);setFinanceEntries(merged.financeEntries);setApprovals(merged.approvals);await saveCloudWorkspace(cloudToken,merged);if(alive){cloudReady.current=true;setCloudStatus('synced');}}catch{if(alive){cloudReady.current=false;setCloudStatus('error');}}})();return()=>{alive=false;};},[ready,cloudToken]);
- useEffect(()=>{if(!ready||!cloudToken||!cloudReady.current)return;if(syncTimer.current)clearTimeout(syncTimer.current);const revision=++syncRevision.current;const snapshot={opportunities,projects,tasks,notes,customers,financeEntries,approvals};setCloudStatus('syncing');syncTimer.current=setTimeout(()=>{syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{if(cloudTokenRef.current!==cloudToken)return;await saveCloudWorkspace(cloudToken,snapshot);if(syncRevision.current===revision&&cloudTokenRef.current===cloudToken)setCloudStatus('synced');}).catch(()=>{if(syncRevision.current===revision&&cloudTokenRef.current===cloudToken)setCloudStatus('error');});},900);return()=>{if(syncTimer.current)clearTimeout(syncTimer.current);};},[ready,cloudToken,opportunities,projects,tasks,notes,customers,financeEntries,approvals]);
+ useEffect(()=>{if(!ready)return;let alive=true;cloudReady.current=false;if(!cloudToken){setCloudStatus('local');return;}setCloudStatus('syncing');(async()=>{try{const remote=await fetchCloudWorkspace(cloudToken);if(!alive)return;cloudRevision.current=remote.revision;const d=remote.data&&typeof remote.data==='object'?remote.data as Record<string,unknown>:{};const local=workspaceRef.current;const hasConflicts=hasRecordConflicts(local.opportunities,d.opportunities)||hasRecordConflicts(local.projects,d.projects)||hasRecordConflicts(local.tasks,d.tasks)||hasRecordConflicts(local.notes,d.notes)||hasRecordConflicts(local.customers,d.customers)||hasRecordConflicts(local.financeEntries,d.financeEntries)||hasRecordConflicts(local.approvals,d.approvals);if(hasConflicts){cloudReady.current=false;setCloudStatus('conflict');return;}const merged={opportunities:mergeRecords(local.opportunities,d.opportunities),projects:mergeRecords(local.projects,d.projects),tasks:mergeRecords(local.tasks,d.tasks),notes:mergeRecords(local.notes,d.notes),customers:mergeRecords(local.customers,d.customers),financeEntries:mergeRecords(local.financeEntries,d.financeEntries),approvals:mergeRecords(local.approvals,d.approvals)};if(!alive)return;setOpportunities(merged.opportunities);setProjects(merged.projects);setTasks(merged.tasks);setNotes(merged.notes);setCustomers(merged.customers);setFinanceEntries(merged.financeEntries);setApprovals(merged.approvals);const saved=await saveCloudWorkspace(cloudToken,merged,cloudRevision.current);cloudRevision.current=saved.revision;if(alive){cloudReady.current=true;setCloudStatus('synced');}}catch(error){if(alive){cloudReady.current=false;setCloudStatus(error instanceof Error&&error.message.toLowerCase().includes('revision conflict')?'conflict':'error');}}})();return()=>{alive=false;};},[ready,cloudToken]);
+ useEffect(()=>{if(!ready||!cloudToken||!cloudReady.current)return;if(syncTimer.current)clearTimeout(syncTimer.current);const revision=++syncRevision.current;const snapshot={opportunities,projects,tasks,notes,customers,financeEntries,approvals};setCloudStatus('syncing');syncTimer.current=setTimeout(()=>{syncQueue.current=syncQueue.current.catch(()=>{}).then(async()=>{if(cloudTokenRef.current!==cloudToken||!cloudReady.current)return;const saved=await saveCloudWorkspace(cloudToken,snapshot,cloudRevision.current);cloudRevision.current=saved.revision;if(syncRevision.current===revision&&cloudTokenRef.current===cloudToken)setCloudStatus('synced');}).catch(error=>{if(syncRevision.current===revision&&cloudTokenRef.current===cloudToken){if(error instanceof Error&&error.message.toLowerCase().includes('revision conflict')){cloudReady.current=false;setCloudStatus('conflict');}else setCloudStatus('error');}});},900);return()=>{if(syncTimer.current)clearTimeout(syncTimer.current);};},[ready,cloudToken,opportunities,projects,tasks,notes,customers,financeEntries,approvals]);
  const value=useMemo<Store>(()=>({
   ready,cloudStatus,opportunities,projects,tasks,notes,customers,financeEntries,approvals,
   addCustomer:(name,contact,notes)=>setCustomers(v=>[{id:makeId(),name:name.trim(),contact:contact.trim(),notes:notes.trim(),stage:'Lead',createdAt:new Date().toISOString()},...v]),
