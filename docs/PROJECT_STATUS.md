@@ -10,7 +10,7 @@ Last verified: 2026-12-24
 - PR #13 added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy` to JSON responses and successful CORS preflight responses, with regression tests.
 - Open release-blocking issue: #14, conflict-safe multi-device workspace sync. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/14
 - Open release-blocking issue: #15, evidence-backed live market research. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/15
-- Open release-blocking issue: #16, EAS Android build and physical-device release verification. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16
+- Open release-blocking issue: #16, EAS Android build and physical-device release verification. The draft branch `feat/android-apk-artifact` now preflights `EXPO_TOKEN`, pins EAS CLI, waits for the build, downloads and validates the APK, and uploads a 14-day GitHub artifact. CI and a real EAS build are still required; physical-device tests remain outstanding. https://github.com/veroomotavio-oss/-SATORO-GOJO/issues/16
 
 ## Render deployment checkpoint
 - Web service: https://satoro-gojo-web.onrender.com — Render confirms deployment `dep-dcmafi66927c738esplg` is **live** for commit `197715b2fdb23226049747462f0cda00aad5784e`.

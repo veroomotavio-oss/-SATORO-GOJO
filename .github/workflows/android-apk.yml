@@ -6,9 +6,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: satoro-gojo-android-apk
+  cancel-in-progress: false
+
 jobs:
   android-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -16,20 +21,95 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Install EAS CLI
-        run: npm install --global eas-cli
+      - name: Install pinned EAS CLI
+        run: npm install --global eas-cli@28.5.0
+
+      - name: Verify Expo token is configured
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The repository secret EXPO_TOKEN is missing. Add it in GitHub Actions secrets before starting an Android build."
+            exit 1
+          fi
+          echo "Expo authentication secret is present."
 
       - name: Create or link Expo project
         run: eas init --account satorogojo --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build Android APK
-        run: eas build --platform android --profile preview --non-interactive
+      - name: Validate resolved Android configuration
+        run: eas config --platform android --profile preview --json > eas-config.json
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build Android APK and wait for completion
+        run: eas build --platform android --profile preview --wait --json > eas-build.json
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Extract completed EAS build ID
+        id: build
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const payload = JSON.parse(fs.readFileSync('eas-build.json', 'utf8'));
+          const candidates = Array.isArray(payload) ? payload : Array.isArray(payload.builds) ? payload.builds : [payload];
+          const build = candidates.find(item => item && typeof item.id === 'string' && item.id.length > 0);
+          if (!build) throw new Error('EAS did not return a completed build ID in JSON output.');
+          if (build.platform && String(build.platform).toLowerCase() !== 'android') throw new Error('EAS returned a build for the wrong platform.');
+          if (build.status && String(build.status).toLowerCase() !== 'finished') throw new Error('EAS build did not finish successfully.');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'build_id=' + build.id + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### EAS build completed\n\n- Build ID: `' + build.id + '`\n- Commit: `' + process.env.GITHUB_SHA + '`\n');
+          NODE
+
+      - name: Retrieve completed build artifact URL
+        run: |
+          eas build:view "${{ steps.build.outputs.build_id }}" --json > eas-build-view.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const payload = JSON.parse(fs.readFileSync('eas-build-view.json', 'utf8'));
+          const build = Array.isArray(payload) ? payload[0] : payload.build || payload;
+          if (!build || (build.platform && String(build.platform).toLowerCase() !== 'android')) throw new Error('EAS build details do not describe an Android build.');
+          if (build.status && String(build.status).toLowerCase() !== 'finished') throw new Error('EAS build details do not show a finished build.');
+          const artifactUrl = build.artifacts?.buildUrl || build.artifacts?.applicationArchiveUrl;
+          if (typeof artifactUrl !== 'string') throw new Error('EAS build details did not include a downloadable artifact URL.');
+          const url = new URL(artifactUrl);
+          if (url.protocol !== 'https:' || url.username || url.password) throw new Error('EAS returned an invalid artifact URL.');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'BUILD_ARTIFACT_URL=' + artifactUrl + '\n');
+          NODE
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Download and verify APK artifact
+        run: |
+          mkdir -p release-artifacts
+          if ! curl --fail --location --silent --show-error "$BUILD_ARTIFACT_URL" -o release-artifacts/satoro-gojo-preview.apk 2>download-error.log; then
+            echo "::error::EAS build completed, but its APK artifact could not be downloaded."
+            exit 1
+          fi
+          SIZE="$(stat -c%s release-artifacts/satoro-gojo-preview.apk)"
+          if [ "$SIZE" -lt 1000000 ]; then
+            echo "::error::Downloaded APK is unexpectedly small ($SIZE bytes)."
+            exit 1
+          fi
+          unzip -t release-artifacts/satoro-gojo-preview.apk >/dev/null
+          if ! unzip -Z1 release-artifacts/satoro-gojo-preview.apk | grep -qx 'AndroidManifest.xml'; then
+            echo "::error::Downloaded archive does not contain an Android manifest."
+            exit 1
+          fi
+          echo "- APK: `satoro-gojo-preview.apk` ($SIZE bytes)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: satoro-gojo-preview-apk
+          path: release-artifacts/satoro-gojo-preview.apk
+          if-no-files-found: error
+          retention-days: 14
