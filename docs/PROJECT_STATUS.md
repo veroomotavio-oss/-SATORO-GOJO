@@ -4,7 +4,7 @@ Last verified: 2026-12-24
 
 ## Repository checkpoint
 - Repository: https://github.com/veroomotavio-oss/-SATORO-GOJO
-- Verified main checkpoint: `6622b6542bfacaa5babad36c8c8853feb6560d07` (latest commit at the time of this review).
+- Latest verified main checkpoint: `7a3188b90e4430c023c4d2d8f9649627615c6796` (documentation-only commit linking outstanding acceptance issues). The latest code implementation checkpoint is the code merged before this documentation commit.
 - PR #19 merged: manual Android EAS preview-APK artifact workflow with token preflight, pinned EAS CLI, build polling, artifact URL/build identity checks, APK integrity/manifest validation and 14-day artifact upload.
 - PR #21 merged: revision-guarded cloud workspace saves, stale-write rejection and migration documentation.
 - PR #22 merged: optional source-backed opportunity discovery, source metadata persistence/display, bounded backend search and server-side safety screening.
@@ -20,7 +20,7 @@ Last verified: 2026-12-24
 - The public health endpoint returned HTTP 200 and confirmed the expected service identity and deployed commit.
 - Health currently reports `aiConfigured: true` and `authenticationConfigured: true`, but `cloudConfigured: false`.
 - The Render environment-variable listing contains AI configuration and origin settings but does not list `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`. Cloud workspace sync is therefore not enabled on this backend, despite the database migrations having been applied. The app must remain local-storage-only until these backend settings are deliberately configured.
-- The deployment smoke workflow reports optional cloud sync as a notice rather than a mandatory deployment failure. Latest main validation run `51533425374` passed on `6622b6542bfacaa5babad36c8c8853feb6560d07`; latest deployment smoke run `51533425245` also passed on that exact commit after waiting for both Render services to catch up.
+- The deployment smoke workflow reports optional cloud sync as a notice rather than a mandatory deployment failure. On latest main commit `7a3188b90e4430c023c4d2d8f9649627615c6796`, validation run `51534769936` and deployment smoke run `51534770052` both completed successfully. The validation log confirms all 31 backend tests passed, followed by TypeScript typecheck and Expo web export; deployment smoke passed backend-health and web-application checks.
 - The public web root returned HTTP 200 and contained the exact expected commit marker. The backend `/health` endpoint returned HTTP 200 for the exact expected commit with `aiConfigured: true`, `authenticationConfigured: true`, and `cloudConfigured: false`. The health payload also reported `aiProvider: openai` and `aiModel: gemini-3.8-flash`; this unusual pairing is recorded for investigation, not treated as proof of a working model call. Authenticated account/API flows and an actual AI request have not yet been verified from a real client.
 
 ## Supabase checkpoint
@@ -70,7 +70,7 @@ Post-migration checks confirmed:
 - Provider API usage may incur charges. Keep provider and Supabase service-role keys on the backend, never in the app or repository.
 
 ## Remaining acceptance work — status is NOT DONE
-1. **Current CI and deployment:** validation run `51533425374` and deployment smoke run `51533425245` passed for commit `6622b6542bfacaa5babad36c8c8853feb6560d07`. The CI run passed backend syntax, all 31 backend tests, TypeScript typecheck and web export. Deployment smoke confirmed exact-commit backend health and web HTML. Rerun after subsequent code changes.
+1. **Current CI and deployment:** validation run `51534769936` and deployment smoke run `51534770052` passed for latest main commit `7a3188b90e4430c023c4d2d8f9649627615c6796`. The CI run passed backend syntax, all 31 backend tests, TypeScript typecheck and web export. Deployment smoke passed backend-health and web-application checks. Rerun after subsequent code changes.
 2. **Supabase backend configuration:** deliberately configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the backend's secure Render environment, then redeploy and verify `cloudConfigured: true`. Do not expose or commit secret values.
 3. **Live account and AI tests:** test signup/login/refresh/logout, authenticated `/api/status`, live AI provider test, chat, planning and discovery from the actual app. Configuration flags alone do not prove provider connectivity.
 4. **Multi-device acceptance:** use two real signed-in clients to verify current-revision saves, stale HTTP 409 rejection, offline edits, note tombstones, conflict preservation/recovery and cross-user isolation. Automated tests are not a substitute.
