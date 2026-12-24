@@ -11,6 +11,7 @@ let provider;
 let baseUrl;
 let failNextProviderRequest = false;
 let dropNextProviderConnection = false;
+let unsupportedOpportunityNext = false;
 
 async function freePort() {
   const server = net.createServer();
@@ -55,7 +56,9 @@ before(async () => {
     if (system.includes('execution engine')) {
       content = JSON.stringify({ summary: 'Execution test passed.', agentResults: [{ agent: 'Research Agent', title: 'Market notes', deliverable: 'Draft research notes.', nextTasks: ['Verify sources'], needsExternalVerification: ['Current market size'] }], approvalRequired: ['Approve any publication.'] });
     } else if (system.includes('opportunity discovery research analyst')) {
-      content = JSON.stringify({ summary:'Three ideas prepared; assumptions require validation.', opportunities:[0,1,2].map(i=>({title:'Zero-cost service '+i,audience:'Local small businesses',problem:'Time-consuming admin',idea:'Offer a simple service',startupCost:'No upfront spend assumed; verify requirements.',zeroCapitalPath:'Pre-sell a small pilot before committing costs.',validationSteps:['Interview potential customers','Test a sample offer'],risks:['Demand is unverified'],evidenceNeeded:['Current local demand']})) });
+      const unsupported = unsupportedOpportunityNext;
+      unsupportedOpportunityNext = false;
+      content = JSON.stringify({ summary:'Three ideas prepared; assumptions require validation.', opportunities:[0,1,2].map(i=>({title:'Zero-cost service '+i,audience:'Local small businesses',problem:'Time-consuming admin',idea:unsupported && i === 0 ? 'Offer an age-restricted intoxicating product' : 'Offer a simple service',startupCost:'No upfront spend assumed; verify requirements.',zeroCapitalPath:'Pre-sell a small pilot before committing costs.',validationSteps:['Interview potential customers','Test a sample offer'],risks:['Demand is unverified'],evidenceNeeded:['Current local demand']})) });
     } else if (system.includes('CEO planning agent')) {
       content = JSON.stringify({ summary: 'Plan test passed.', firstStep: 'Validate the idea.', workstreams: [{ agent: 'Research Agent', title: 'Research demand', objective: 'Assess customer demand.', tasks: ['Identify audience', 'Compare alternatives'] }], risks: ['Assumptions need validation.'], approvalRequired: ['Approve publishing.'] });
     } else {
@@ -695,4 +698,92 @@ test('workspace schema prevents authenticated direct writes around revision chec
   assert.ok(schema.includes(`security invoker
 set search_path = ''`));
   assert.ok(!schema.includes('security definer'));
+});
+
+test('discovery rejects restricted business categories before external research', async () => {
+  unsupportedOpportunityNext = true;
+  const response = await fetch(baseUrl + '/api/discover', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ context: 'Prepare safe zero-capital business ideas.' }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 422);
+  assert.match(data.error, /outside the supported business categories/i);
+});
+
+test('discovery attaches bounded HTTPS source metadata from the configured search provider', async () => {
+  const searchPort = await freePort();
+  const backendPort = await freePort();
+  const searchRequests = [];
+  const searchMock = http.createServer(async (req, res) => {
+    searchRequests.push({ url: req.url, token: req.headers['x-subscription-token'] });
+    const query = new URL(req.url, 'http://localhost').searchParams.get('q') || '';
+    res.writeHead(200, { 'content-type': 'application/json' });
+    if (query.includes('service 2')) {
+      res.end(JSON.stringify({ web: { results: [{ title: 'Oversized response', url: 'https://research.example.org/large', description: 'x'.repeat(310_000) }] } }));
+      return;
+    }
+    res.end(JSON.stringify({ web: { results: [
+      {
+        title: 'Local service market overview',
+        url: 'https://research.example.org/market-overview',
+        description: 'Public market context for small service providers.',
+        page_age: '2 weeks ago',
+      },
+      { title: 'Insecure source must be ignored', url: 'http://insecure.example.org/page', description: 'Not HTTPS.' },
+      { title: 'Credential URL must be ignored', url: 'https://user:pass@research.example.org/private', description: 'Contains URL credentials.' },
+    ] } }));
+  });
+  await new Promise(resolve => searchMock.listen(searchPort, '127.0.0.1', resolve));
+  const child = spawn(process.execPath, ['backend/server.mjs'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(backendPort),
+      HOST: '127.0.0.1',
+      GOJO_ACCESS_TOKEN: TOKEN,
+      AI_API_KEY: 'test-provider-key',
+      AI_MODEL: 'test-model',
+      AI_BASE_URL: 'http://127.0.0.1:' + provider.address().port + '/v1',
+      BRAVE_SEARCH_API_KEY: 'test-brave-key',
+      BRAVE_SEARCH_API_URL: 'http://127.0.0.1:' + searchPort + '/search',
+    },
+    stdio: 'ignore',
+  });
+  const url = 'http://127.0.0.1:' + backendPort;
+  try {
+    await waitForHealth(url, child);
+    const response = await fetch(url + '/api/discover', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + TOKEN },
+      body: JSON.stringify({ context: 'Qatar; zero startup capital; online first' }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.discovery.researchStatus, 'partial');
+    assert.equal(data.discovery.opportunities.length, 3);
+    const withSources = data.discovery.opportunities.filter(opportunity => opportunity.research.status === 'sources_found');
+    const unavailable = data.discovery.opportunities.filter(opportunity => opportunity.research.status === 'unavailable');
+    assert.equal(withSources.length, 2);
+    assert.equal(unavailable.length, 1);
+    for (const opportunity of withSources) {
+      assert.equal(opportunity.research.provider, 'Brave Search');
+      assert.equal(opportunity.research.sources.length, 1);
+      assert.equal(opportunity.research.sources[0].publisher, 'research.example.org');
+      assert.equal(opportunity.research.sources[0].url, 'https://research.example.org/market-overview');
+      assert.equal(opportunity.research.sources[0].excerpt, 'Public market context for small service providers.');
+      assert.ok(Number.isFinite(Date.parse(opportunity.research.retrievedAt)));
+    }
+    assert.equal(unavailable[0].research.sources.length, 0);
+    assert.match(unavailable[0].research.note, /unverified hypothesis/i);
+    assert.equal(searchRequests.length, 3);
+    assert.ok(searchRequests.every(item => item.token === 'test-brave-key'));
+    assert.ok(searchRequests.every(item => new URL(item.url, 'http://localhost').searchParams.get('country') === 'QA'));
+    assert.ok(!JSON.stringify(data).includes('test-brave-key'));
+    assert.ok(!JSON.stringify(data).includes(TOKEN));
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+    if (searchMock.listening) await new Promise(resolve => searchMock.close(resolve));
+  }
 });
