@@ -137,3 +137,7 @@ today; none may be marked done without live evidence. Status remains
 58 fraud monitoring, 59 advanced monitoring, 60 templates.
 Full text/state/evidence: `docs/VISION_REQUIREMENTS_46_60.md`.
 Requirements 34–45 tracked separately. Status remains **NOT DONE**.
+
+## Priority order
+
+Fast/easy first, hard later: see `docs/PRIORITY_FAST_FIRST.md`.
