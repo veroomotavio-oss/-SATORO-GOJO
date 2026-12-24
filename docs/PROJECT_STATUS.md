@@ -23,6 +23,18 @@ Last verified: 2026-12-24
 - Backend environment-variable names previously observed included `AI_API_KEY`, `AI_BASE_URL`, `AI_FALLBACK_MODEL`, `AI_MODEL`, `AI_PROVIDER` and `ALLOWED_ORIGINS`. Secret values must never be copied into repository files. Linked environment groups may supply additional values; verify active configuration through authenticated app tests.
 - Authentication and Supabase configuration, account signup/login/refresh, workspace sync and run history still require live end-to-end verification.
 
+## Live Supabase inspection checkpoint — 2026-12-24
+
+- The SATORO GOJO Supabase project is ACTIVE_HEALTHY on Postgres 17.12 in eu-west-1.
+- Four migrations are currently recorded: workspace/agent-run tables, RLS auto-enable function execution restriction, workspace/agent-run grant tightening, and owner RLS policy optimization.
+- The live public.gojo_workspaces table does not yet have the revision column or gojo_save_workspace RPC. It currently has owner-scoped RLS policies and the authenticated role still has SELECT, INSERT and UPDATE grants. This confirms PR #17's migration must be applied before deploying its backend.
+- The live public.gojo_workspaces table currently reports zero rows. This is only the cloud table count and does not say anything about local device workspace data.
+- public.gojo_agent_runs has authenticated SELECT only, with an owner-scoped read policy; backend writes use service_role.
+- The existing rls_auto_enable event-trigger function is SECURITY DEFINER with search_path=pg_catalog, and the live privilege check reports it is not executable by anon, authenticated or service_role.
+- Supabase issue checks completed for security, performance and health. The only returned finding was an informational unused index on gojo_agent_runs; no warning or critical finding was returned in this snapshot.
+
+This was a read-only inspection. No live schema or data was changed. Apply the revision migration only after backup and owner approval, then re-run Supabase checks and live concurrency/owner-isolation tests.
+
 ## Implemented foundation
 - Expo/React Native web and Android application shell.
 - GOJO chat, CEO planning and specialist draft generation through a backend AI gateway.
