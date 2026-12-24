@@ -14,6 +14,6 @@ jobs:
           node-version: 20
       - run: npm install
       - run: node --check backend/server.mjs
-      - run: node --test backend/server.test.mjs
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build:web

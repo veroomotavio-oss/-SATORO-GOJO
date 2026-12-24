@@ -47,3 +47,13 @@ Last reviewed: 2026-12-24
 
 ## Acceptance rule
 SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has direct evidence: current CI/deployments, real account and AI flows, intentionally configured and multi-device-tested cloud sync (or an explicit decision to remove it from release scope), a built and physically tested Android APK, truthful research coverage, and completed security/operations gates. Advertised autonomous/external capabilities must be implemented and tested or explicitly excluded from the release scope. Never mark DONE based only on partial implementation, passing unit tests or a live deployment.
+
+
+## 2026-12-24 — account email validation correction (CI pending)
+- Code review found the cloud-account form's email regex was over-escaped. It treated the backslash and letter `s` as excluded characters rather than excluding whitespace, and the domain separator did not match the intended literal dot. This could reject ordinary valid addresses.
+- Replaced the inline pattern with a shared, length-bounded `isValidEmail` helper.
+- Added Node regression tests for ordinary, plus-tagged, subdomain, whitespace-trimmed, malformed and overlong addresses.
+- Added the new account-validation tests to the default `npm test` command and updated GitHub validation to run that complete command alongside the existing backend suite.
+- The code is committed in the same checkpoint as this status update. TypeScript, all tests, web export and deployment smoke must pass on the exact new main commit before this correction is considered verified.
+- This fix validates input shape only; the identity provider remains authoritative for account creation and confirmation.
+- Acceptance status remains **NOT DONE**.

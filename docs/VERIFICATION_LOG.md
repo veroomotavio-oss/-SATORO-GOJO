@@ -227,3 +227,14 @@ Acceptance remains **NOT DONE**.
 - Updated `docs/PROJECT_STATUS.md` to correct stale checkpoint references and clarify that Render's direct environment-variable listing excludes linked groups, so effective cloud configuration must be verified rather than inferred.
 - No secrets, environment values, provider settings, paid services or production data were changed.
 - Acceptance decision: **NOT DONE**. Remaining gates are listed in the project status document and tracked issues.
+
+
+## 2026-12-24 — account email validation correction (verification pending)
+- Reviewed the cloud account form and found its regex literal contained doubled escapes. The pattern therefore did not implement the intended whitespace exclusion and literal domain separator.
+- Added `src/account-validation.mjs` with a reusable email-shape validator that trims surrounding whitespace and rejects empty, malformed and overlong input.
+- Added `src/account-validation.d.mts` so the TypeScript/Expo app can import the JavaScript helper with an explicit type declaration.
+- Added `src/account-validation.test.mjs` regression cases for standard addresses, plus tags, subdomains, trimmed input, missing separators, embedded whitespace, multiple at-signs and excessive length.
+- The account form now calls the shared helper. The default `npm test` script runs both backend and account-validation tests, and GitHub validation invokes `npm test`.
+- No credentials, production settings, provider configuration, user data or paid services were changed.
+- Pending: verify the exact resulting main commit's full CI and Render deployment smoke before treating this change as shipped.
+- Acceptance remains **NOT DONE**.
