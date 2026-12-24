@@ -39,6 +39,7 @@ Press `w` for web, or scan the Expo QR code with Expo Go for Android development
 
 - Web static export: `npm run build:web`
 - Android preview APK: `npm run build:android`
+- Manual GitHub Actions workflow: builds, downloads, validates and uploads `satoro-gojo-preview-apk` when `EXPO_TOKEN` and Expo project access are configured. See `docs/ANDROID_RELEASE.md`.
 
 Android cloud builds use Expo Application Services (EAS) and require a configured EAS project and account.
 
