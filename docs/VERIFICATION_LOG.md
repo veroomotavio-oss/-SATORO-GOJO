@@ -168,3 +168,12 @@ Acceptance remains **NOT DONE**.
 - Added a backend regression test asserting such a malformed Unicode token is rejected with HTTP 401.
 - Latest-main automated validation and deployment smoke are pending; no pass is claimed for these changes yet.
 - Acceptance remains **NOT DONE**.
+
+
+## 2026-12-24 — Unicode authentication regression fixture corrected (verification pending)
+- Test fixture correction commit: `7be86a23c7b11b5647eef0b1c05525d2e7885759`.
+- CI on the prior test commit `c0ce11fd3b91682c33bfcbe5d365a6db34fbaeda` failed because the emoji fixture could not be placed in an HTTP Authorization header: Fetch rejected the surrogate pair as an invalid ByteString before the backend was reached.
+- Replaced the fixture with `é`, which is HTTP-header-compatible and has a different UTF-8 byte length from its JavaScript character count. The test still asserts a clean HTTP 401 for the mismatched byte-length token.
+- Backend implementation commit `4ecd42f79ffa518ba897c7aca8dc0ad61e4be7b8` independently passed backend syntax and automated tests before the new regression test was added.
+- The corrected regression case and latest-main checks are pending; no pass is claimed until workflows finish.
+- Acceptance remains **NOT DONE**.
