@@ -29,11 +29,11 @@ const MAX_REQUESTS = 30;
 const MAX_BODY = 24 * 1024;
 const MAX_WORKSPACE_BODY = 1_100_000;
 
-const UNSUPPORTED_BUSINESS_PATTERN = /\\b(?:gambling|wagering|betting|casino|firearm|weapon|narcotic|intoxicant|adult content|pornographic|dangerous stunt|self-harm)\\b/i;
+const UNSUPPORTED_BUSINESS_TERMS = ['gambling', 'wagering', 'betting', 'casino', 'firearm', 'weapon', 'narcotic', 'intoxicant', 'adult content', 'pornographic', 'dangerous stunt', 'self-harm'];
 
 function isSupportedBusinessOpportunity(opportunity) {
   const text = [opportunity?.title, opportunity?.audience, opportunity?.problem, opportunity?.idea].filter(value => typeof value === 'string').join(' ');
-  return !UNSUPPORTED_BUSINESS_PATTERN.test(text);
+  return !UNSUPPORTED_BUSINESS_TERMS.some(term => text.toLowerCase().includes(term));
 }
 
 const SECURITY_HEADERS = {
