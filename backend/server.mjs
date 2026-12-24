@@ -355,7 +355,7 @@ const server = http.createServer(async (req, res) => {
         const runs = await readAgentRuns(user.id);
         return send(res, 200, { runs }, origin);
       }
-      const body = await readJson(req);
+      const body = await readJson(req, 48 * 1024);
       const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
       const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
       const agentResults = body.agentResults;
