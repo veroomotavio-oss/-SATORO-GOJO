@@ -756,8 +756,8 @@ test('discovery attaches bounded HTTPS source metadata from the configured searc
       AI_API_KEY: 'test-provider-key',
       AI_MODEL: 'test-model',
       AI_BASE_URL: 'http://127.0.0.1:' + provider.address().port + '/v1',
-      BRAVE_SEARCH_API_KEY: 'test-brave-key',
-      BRAVE_SEARCH_API_URL: 'http://127.0.0.1:' + searchPort + '/search',
+      BRAVE_API_KEY: 'test-brave-key',
+      BRAVE_TEST_ENDPOINT: 'http://127.0.0.1:' + searchPort + '/search',
     },
     stdio: 'ignore',
   });
