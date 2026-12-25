@@ -1,5 +1,7 @@
 import http from 'node:http';
 import { buildBriefing } from '../src/briefing.mjs';
+import { searchBrave, braveConfigured } from './brave.mjs';
+import { opportunityQuery, rankOpportunities, autonomousQueries } from '../src/brave-research.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -37,8 +39,8 @@ function supabaseConfigIssues() {
 const SUPABASE_CONFIG_ISSUES = supabaseConfigIssues();
 const CLOUD_CONFIGURED = SUPABASE_CONFIG_ISSUES.length === 0;
 const APPROVAL_SIGNING_SECRET = (process.env.APPROVAL_SIGNING_SECRET || '').trim();
-const BRAVE_SEARCH_API_KEY = process.env.BRAVE_SEARCH_API_KEY || '';
-const BRAVE_SEARCH_API_URL = process.env.BRAVE_SEARCH_API_URL || 'https://api.search.brave.com/res/v1/web/search';
+// Live research: BRAVE_API_KEY only (Render env). No key => hypothesis_only.
+const BRAVE_CONFIGURED = braveConfigured();
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -149,74 +151,7 @@ async function readBoundedResponse(response, maxBytes) {
   return Buffer.concat(chunks, totalBytes).toString('utf8');
 }
 
-async function searchMarketEvidence(query, country = 'ALL') {
-  const retrievedAt = new Date().toISOString();
-  if (!BRAVE_SEARCH_API_KEY) {
-    return { status: 'not_configured', provider: null, retrievedAt, query, sources: [], note: 'Live source search is not configured. This opportunity remains an AI-generated hypothesis.' };
-  }
-  let endpoint;
-  try {
-    endpoint = new URL(BRAVE_SEARCH_API_URL);
-  } catch {
-    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint is invalid.' };
-  }
-  const localTestEndpoint = process.env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(endpoint.hostname);
-  if (endpoint.protocol !== 'https:' && !localTestEndpoint) {
-    return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: 'The research provider endpoint must use HTTPS.' };
-  }
-  endpoint.searchParams.set('q', query.slice(0, 600));
-  endpoint.searchParams.set('count', '5');
-  endpoint.searchParams.set('country', /^[A-Z]{2}$/.test(country) ? country : 'ALL');
-  endpoint.searchParams.set('search_lang', 'en');
-  endpoint.searchParams.set('safesearch', 'moderate');
-  endpoint.searchParams.set('text_decorations', 'false');
-  try {
-    const response = await fetch(endpoint, {
-      headers: { accept: 'application/json', 'x-subscription-token': BRAVE_SEARCH_API_KEY },
-      signal: AbortSignal.timeout(8_000),
-    });
-    const raw = await readBoundedResponse(response, 300_000);
-    if (!response.ok) {
-      const status = response.status;
-      return { status: 'unavailable', provider: 'Brave Search', retrievedAt, query, sources: [], note: status === 429 ? 'The research provider rate limit or quota was reached.' : 'The research provider did not return results (HTTP ' + status + ').' };
-    }
-    const payload = JSON.parse(raw || '{}');
-    const results = Array.isArray(payload?.web?.results) ? payload.web.results.slice(0, 5) : [];
-    const sources = results.map(result => {
-      if (!result || typeof result.title !== 'string' || typeof result.url !== 'string') return null;
-      let sourceUrl;
-      try { sourceUrl = new URL(result.url); } catch { return null; }
-      if (sourceUrl.protocol !== 'https:' || sourceUrl.username || sourceUrl.password || sourceUrl.href.length > 2048) return null;
-      const excerpt = typeof result.description === 'string' ? result.description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 700) : '';
-      return {
-        title: result.title.replace(/<[^>]*>/g, '').trim().slice(0, 240),
-        url: sourceUrl.href,
-        publisher: sourceUrl.hostname.replace(/^www\./, '').slice(0, 160),
-        excerpt,
-        pageAge: typeof result.page_age === 'string' ? result.page_age.slice(0, 100) : null,
-        retrievedAt,
-      };
-    }).filter(Boolean);
-    return {
-      status: sources.length ? 'sources_found' : 'no_sources',
-      provider: 'Brave Search',
-      retrievedAt,
-      query,
-      sources,
-      note: sources.length ? 'Search results are leads for review, not proof of demand or independent verification.' : 'No usable public sources were returned. Treat this opportunity as an unverified hypothesis.',
-    };
-  } catch (error) {
-    const timeout = isTimeoutError(error);
-    return {
-      status: 'unavailable',
-      provider: 'Brave Search',
-      retrievedAt,
-      query,
-      sources: [],
-      note: timeout ? 'The research provider timed out. This opportunity remains an unverified hypothesis.' : 'The research provider could not be reached or returned invalid data. This opportunity remains an unverified hypothesis.',
-    };
-  }
-}
+const searchMarketEvidence = (query, country = 'ALL') => searchBrave(query, { country });
 
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
@@ -394,7 +329,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32 }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
@@ -556,7 +491,7 @@ const server = http.createServer(async (req, res) => {
     const planning = url.pathname === '/api/plan';
     const executing = url.pathname === '/api/execute';
     const discovering = url.pathname === '/api/discover';
-    const message = typeof (planning || executing ? body.goal : discovering ? body.context || 'Find practical zero-capital business opportunities.' : body.message) === 'string' ? String(planning || executing ? body.goal : discovering ? body.context || 'Find practical zero-capital business opportunities.' : body.message).trim() : '';
+    const message = typeof (planning || executing ? body.goal : discovering ? body.context || `Autonomous discovery, no owner idea supplied. Research themes: ${autonomousQueries().join(' | ')}. Find practical zero-capital business opportunities.` : body.message) === 'string' ? String(planning || executing ? body.goal : discovering ? body.context || `Autonomous discovery, no owner idea supplied. Research themes: ${autonomousQueries().join(' | ')}. Find practical zero-capital business opportunities.` : body.message).trim() : '';
     if (!message || message.length > 8000) {
       return send(res, 400, { error: (planning || executing ? 'Goal' : 'Message') + ' must contain 1–8000 characters.' }, origin);
     }
@@ -683,14 +618,14 @@ const server = http.createServer(async (req, res) => {
           if (opportunities.some(opportunity => !isSupportedBusinessOpportunity(opportunity))) return send(res, 422, { error: 'GOJO produced an option outside the supported business categories. Please retry discovery.' }, origin);
           const researchCountry = message.toLowerCase().includes('qatar') ? 'QA' : 'ALL';
           const researchedOpportunities = await Promise.all(opportunities.map(async opportunity => {
-            const query = [opportunity.title, opportunity.audience, opportunity.problem, 'market demand competitors'].join(' ').slice(0, 600);
+            const query = opportunityQuery(opportunity);
             const research = await searchMarketEvidence(query, researchCountry);
             return { ...opportunity, research };
           }));
           const hasSources = researchedOpportunities.some(item => item.research.status === 'sources_found');
           const allSources = researchedOpportunities.every(item => item.research.status === 'sources_found');
-          const researchStatus = allSources ? 'sources_found' : hasSources ? 'partial' : !BRAVE_SEARCH_API_KEY ? 'not_configured' : researchedOpportunities.every(item => item.research.status === 'no_sources') ? 'no_sources' : 'unavailable';
-          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), researchStatus, opportunities: researchedOpportunities }, model: responseModel }, origin);
+          const researchStatus = allSources ? 'sources_found' : hasSources ? 'partial' : !BRAVE_CONFIGURED ? 'not_configured' : researchedOpportunities.every(item => item.research.status === 'no_sources') ? 'no_sources' : 'unavailable';
+          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), researchStatus, opportunities: rankOpportunities(researchedOpportunities) }, model: responseModel }, origin);
         }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);
