@@ -16,6 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { searchResearch } from './free-search.mjs';
 import { autonomousQueries, summariseResearchRun } from '../src/brave-research.mjs';
 import { DRAFT_HANDLERS } from './job-drafts.mjs';
+import { CEO_HANDLERS } from './ceo-loop.mjs';
 
 const LEASE_MS = 10 * 60_000;
 const BACKOFF_BASE_SECONDS = 60;
@@ -47,10 +48,10 @@ export function createSupabaseStore({ url, serviceRoleKey, fetchImpl = fetch }) 
     'content-type': 'application/json',
     prefer: 'return=representation',
   };
-  async function request(path, { method = 'GET', body } = {}) {
+  async function request(path, { method = 'GET', body, prefer } = {}) {
     const res = await fetchImpl(`${url}/rest/v1/${path}`, {
       method,
-      headers,
+      headers: prefer ? { ...headers, prefer } : headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`supabase ${method} ${path.split('?')[0]} -> ${res.status}`);
@@ -90,6 +91,26 @@ export function createSupabaseStore({ url, serviceRoleKey, fetchImpl = fetch }) 
         },
       );
       return rows.length > 0;
+    },
+    // Batch C: queue internal child jobs (CEO loop / daily briefing chain).
+    // Idempotency-keyed with ignore-duplicates, so a retried parent job can
+    // never double-book launch prep or tomorrow's briefing.
+    async enqueueJobs(userId, specs, at) {
+      const rows = specs.map((spec) => ({
+        user_id: userId,
+        business_id: spec.businessId || null,
+        type: spec.type,
+        kind: 'internal',
+        payload: spec.payload || {},
+        idempotency_key: spec.idempotencyKey || null,
+        run_at: spec.runAt || at,
+        status: 'queued',
+      }));
+      return request('gojo_worker_jobs?on_conflict=user_id,idempotency_key', {
+        method: 'POST',
+        body: rows,
+        prefer: 'return=representation,resolution=ignore-duplicates',
+      });
     },
     async dueJobs(at) {
       return request(
@@ -176,10 +197,13 @@ export const INTERNAL_HANDLERS = Object.freeze({
   // from existing domain modules. Drafts only, approvalRequired on every
   // outward-facing draft, nothing sent or published (see job-drafts.mjs).
   ...DRAFT_HANDLERS,
+  // Batch C CEO loop + daily briefing chain (see ceo-loop.mjs). Approved
+  // opportunities queue internal draft jobs; briefing reschedules itself.
+  ...CEO_HANDLERS,
 });
 
 export async function runWorkerOnce({ store, workerId, at = new Date().toISOString(), handlers = INTERNAL_HANDLERS }) {
-  const summary = { recovered: 0, blockedExternal: 0, claimed: 0, completed: 0, failed: 0, deadLettered: 0, idle: false };
+  const summary = { recovered: 0, blockedExternal: 0, claimed: 0, completed: 0, failed: 0, deadLettered: 0, enqueued: 0, idle: false };
   for (const job of await store.expiredRunning(at)) {
     if (await store.recover(job, at)) summary.recovered += 1;
   }
@@ -201,7 +225,18 @@ export async function runWorkerOnce({ store, workerId, at = new Date().toISOStri
   const handler = handlers[claimed.type];
   try {
     if (!handler) throw new Error(`no internal handler for job type: ${claimed.type}`);
-    const result = await handler(claimed, at);
+    let result = await handler(claimed, at);
+    const specs = Array.isArray(result?.enqueueJobs) ? result.enqueueJobs.slice(0, 20) : [];
+    if (specs.length && typeof store.enqueueJobs === 'function' && claimed.user_id) {
+      const inserted = await store.enqueueJobs(claimed.user_id, specs, at);
+      summary.enqueued = Array.isArray(inserted) ? inserted.length : 0;
+      result = {
+        ...result,
+        enqueueJobs: undefined,
+        enqueuedCount: summary.enqueued,
+        enqueuedKeys: specs.map((s) => s.idempotencyKey).filter(Boolean),
+      };
+    }
     if (await store.complete(claimed, at, result)) summary.completed = 1;
     else summary.failed = 1; // lease lost mid-run: do not claim success
   } catch (error) {

@@ -121,3 +121,23 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
   payment, APK + TECNO KI5q test, Supabase Site URL redirect fix,
   Meta/WhatsApp skipped by owner, Brave card/key later after first
   client money.
+
+## 2026-12-27 — Batch C CEO loop + daily briefing schedule (NOT DONE)
+- Closes the Batch B remainder: `ceo_cycle` job turns owner-approved
+  opportunities into launch tasks plus queued internal draft jobs
+  (research/content/briefing, idempotency-keyed, max 3 launches/cycle);
+  unapproved opportunities are prepared only, awaiting owner basic yes.
+- `daily_briefing` job builds the real-data briefing, stores it as the
+  job result (no message/alarm), and queues tomorrow's briefing at the
+  configured local hour (default 06:00 Asia/Qatar) with a date
+  idempotency key. Worker gained an ignore-duplicates `enqueueJobs`
+  store method; enqueue happens before parent completion.
+- `POST /api/jobs` accepts `ceo_cycle`/`daily_briefing`; external kinds
+  still rejected. `/health` + `/api/status` list `workerCeoJobTypes`.
+  Website demo branding corrected Orvanta -> SATORO GOJO.
+  See `docs/BATCH_C_CEO_LOOP.md`.
+- Still NOT DONE. Owner blockers unchanged: Render deploy of latest
+  main + live job verification, payment details + verified test
+  payment, APK + TECNO KI5q test, Supabase Site URL redirect fix,
+  Meta/WhatsApp skipped by owner, Brave card/key later after first
+  client money.
