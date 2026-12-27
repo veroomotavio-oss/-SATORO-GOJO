@@ -4,6 +4,7 @@ import { braveConfigured } from './brave.mjs';
 import { searchResearch, researchMode } from './free-search.mjs';
 import { paymentConfigStatus, extraPaymentStatus } from './payments.mjs';
 import { opportunityQuery, rankOpportunities, autonomousQueries } from '../src/brave-research.mjs';
+import { validateJobRequest, DRAFT_JOB_TYPES } from './job-drafts.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -269,6 +270,49 @@ async function writeAgentRun(userId, run) {
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
+// Batch B: owner-scoped internal draft jobs. Enqueue + list only; the free
+// GitHub Actions worker executes them. External job kinds can never be
+// created through this API.
+async function readJobs(userId) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_worker_jobs?user_id=eq.' + encodeURIComponent(userId) + '&select=id,type,kind,business_id,status,attempts,max_attempts,run_at,result,last_error,created_at,finished_at&order=created_at.desc&limit=20', {
+    headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Worker jobs read failed with HTTP ' + response.status);
+  const rows = await response.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function writeJob(userId, job) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/gojo_worker_jobs', {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      authorization: 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
+      'content-type': 'application/json',
+      prefer: 'return=representation',
+    },
+    body: JSON.stringify({
+      user_id: userId,
+      business_id: job.businessId,
+      type: job.type,
+      kind: 'internal',
+      payload: job.payload,
+      idempotency_key: job.idempotencyKey,
+      ...(job.runAt ? { run_at: job.runAt } : {}),
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.status === 409) {
+    const error = new Error('A job with that idempotency key already exists.');
+    error.status = 409;
+    throw error;
+  }
+  if (!response.ok) throw new Error('Worker job queue failed with HTTP ' + response.status);
+  const rows = await response.json().catch(() => []);
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+
 async function writeWorkspace(userId, data, expectedRevision) {
   const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/gojo_save_workspace', {
     method: 'POST',
@@ -336,11 +380,12 @@ const server = http.createServer(async (req, res) => {
       braveConfigured: BRAVE_CONFIGURED,
       researchMode: RESEARCH_MODE,
       freeFallbackAvailable: true,
+      workerDraftJobTypes: [...DRAFT_JOB_TYPES, 'discovery', 'heartbeat'],
       paymentsConfigured: paymentsStatus(),
     }, origin);
   }
 
-  if (!((req.method === 'GET' && ['/api/status', '/api/workspace', '/api/runs'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/briefing', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace', '/api/runs'].includes(url.pathname)))) {
+  if (!((req.method === 'GET' && ['/api/status', '/api/workspace', '/api/runs', '/api/jobs'].includes(url.pathname)) || (req.method === 'POST' && ['/api/chat', '/api/plan', '/api/execute', '/api/discover', '/api/briefing', '/api/account/signup', '/api/account/login', '/api/account/refresh', '/api/ai/test', '/api/workspace', '/api/runs', '/api/jobs'].includes(url.pathname)))) {
     return send(res, 404, { error: 'Route not found.' }, origin);
   }
   if (!rateAllowed(getClientIp(req))) {
@@ -350,7 +395,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED, researchMode: RESEARCH_MODE, freeFallbackAvailable: true, paymentsConfigured: paymentsStatus() }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED, researchMode: RESEARCH_MODE, freeFallbackAvailable: true, workerDraftJobTypes: [...DRAFT_JOB_TYPES, 'discovery', 'heartbeat'], paymentsConfigured: paymentsStatus() }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
@@ -484,6 +529,31 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, { saved: Boolean(saved), run: saved }, origin);
     } catch (error) {
       return send(res, 503, { error: error instanceof Error ? error.message.slice(0, 240) : 'Cloud agent history request failed.' }, origin);
+    }
+  }
+  if (url.pathname === '/api/jobs') {
+    const userHeader = req.headers['x-gojo-user-token'];
+    const accessToken = typeof userHeader === 'string' ? userHeader : '';
+    if (!accessToken) return send(res, 401, { error: 'Sign in to your SATORO GOJO account first.' }, origin);
+    try {
+      const user = await supabaseAuthUser(accessToken);
+      if (!user) return send(res, 401, { error: 'Your cloud account session is invalid or expired. Sign in again.' }, origin);
+      if (req.method === 'GET') {
+        const jobs = await readJobs(user.id);
+        return send(res, 200, { jobs }, origin);
+      }
+      const body = await readJson(req, 256 * 1024);
+      const validated = validateJobRequest(body);
+      if (!validated.ok) return send(res, 400, { error: validated.error }, origin);
+      const saved = await writeJob(user.id, validated);
+      return send(res, 201, {
+        queued: Boolean(saved),
+        job: saved ? { id: saved.id, type: saved.type, kind: saved.kind, status: saved.status, runAt: saved.run_at } : null,
+        note: 'Internal draft job queued. The free worker runs it; nothing is sent or published without owner approval.',
+      }, origin);
+    } catch (error) {
+      const status = Number.isInteger(error.status) ? error.status : 503;
+      return send(res, status, { error: error instanceof Error ? error.message.slice(0, 240) : 'Worker jobs request failed.' }, origin);
     }
   }
   if (req.method === 'POST' && url.pathname === '/api/briefing') {

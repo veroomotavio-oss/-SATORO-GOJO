@@ -3,7 +3,7 @@
 Status NOT DONE until each has live evidence. Never send secrets in chat;
 paste values only in Render/Supabase/GitHub Secrets fields.
 
-1. Deploy latest main: Render -> satoro-gojo-web -> Manual Deploy; same for satoro-gojo-backend. Then open https://satoro-gojo-web.onrender.com and confirm login still works.
+1. Deploy latest main: Render -> satoro-gojo-web -> Manual Deploy; same for satoro-gojo-backend. Then open https://satoro-gojo-web.onrender.com and confirm login still works. Backend /health should list workerDraftJobTypes and researchMode free_fallback.
 2. Supabase redirect: Supabase project -> Authentication -> URL Configuration -> Site URL = https://satoro-gojo-web.onrender.com (replace localhost:3000). Save.
 3. Payment details: Render -> satoro-gojo-backend -> Environment -> add MPESA_TILL_NUMBER or MPESA_PAYBILL_NUMBER, PAYPAL_ME_LINK, BANK_NAME, BANK_ACCOUNT_NUMBER, GOOGLE_PAY_MERCHANT_NAME=SATORO GOJO. Save + manual deploy.
 4. Test payment: one small real payment by a manual route, check proof against the real statement/message, only then mark paid.

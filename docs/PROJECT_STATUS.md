@@ -103,3 +103,21 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
   details + verified test payment, APK build + TECNO KI5q test, Supabase
   Site URL redirect fix, Meta/WhatsApp skipped by owner, Brave card/key
   later after first client money.
+
+## 2026-12-27 — Batch B execution wiring: internal draft jobs (NOT DONE)
+- Worker now runs `briefing_draft`, `followup_draft`, `content_draft`
+  and `research_draft` internal jobs from existing domain modules
+  (`backend/job-drafts.mjs`). Drafts only: outward-facing drafts carry
+  `approvalRequired: true` with `sent/published: false`; nothing sends,
+  publishes or spends. Follow-up drafts sign as Satoro (Orvanta closed
+  2026-12-26, not reused).
+- New authenticated `POST /api/jobs` (queue internal draft/discovery/
+  heartbeat jobs; external kinds rejected) and `GET /api/jobs`
+  (owner-scoped latest 20 with results). `/health` + `/api/status`
+  list `workerDraftJobTypes`. See `docs/BATCH_B_EXECUTION.md`.
+- Local tests 2026-12-27: job-drafts + worker 12/12, server 33/33.
+- Still NOT DONE. Owner blockers unchanged: Render deploy of latest
+  main + live job verification, payment details + verified test
+  payment, APK + TECNO KI5q test, Supabase Site URL redirect fix,
+  Meta/WhatsApp skipped by owner, Brave card/key later after first
+  client money.
