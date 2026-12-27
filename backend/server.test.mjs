@@ -102,6 +102,19 @@ test('health reports configuration without exposing secrets', async () => {
 });
 
 
+test('jobs endpoint requires backend auth and a signed-in user, health lists draft types', async () => {
+  const health = await (await fetch(baseUrl + '/health')).json();
+  assert.ok(health.workerDraftJobTypes.includes('briefing_draft'));
+  assert.ok(health.workerDraftJobTypes.includes('followup_draft'));
+  const noUser = await fetch(baseUrl + '/api/jobs', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'briefing_draft', payload: {} }),
+  });
+  assert.equal(noUser.status, 401);
+  assert.match((await noUser.json()).error, /Sign in/);
+});
+
 test('CORS allows only explicitly configured browser origins', async () => {
   const allowed = await fetch(baseUrl + '/health', { headers: { origin: 'https://app.example.test' } });
   assert.equal(allowed.status, 200);
@@ -844,3 +857,4 @@ test('briefing endpoint requires auth and scopes by business', async () => {
   assert.equal(data.briefing.finance.summary.income, 10000);
   assert.equal(data.briefing.claims.metaWhatsApp, 'skipped_by_owner');
 });
+

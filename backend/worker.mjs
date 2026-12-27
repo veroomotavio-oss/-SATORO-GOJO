@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { searchResearch } from './free-search.mjs';
 import { autonomousQueries, summariseResearchRun } from '../src/brave-research.mjs';
+import { DRAFT_HANDLERS } from './job-drafts.mjs';
 
 const LEASE_MS = 10 * 60_000;
 const BACKOFF_BASE_SECONDS = 60;
@@ -171,6 +172,10 @@ export const INTERNAL_HANDLERS = Object.freeze({
     for (const query of queries) results.push(await searchResearch(query));
     return summariseResearchRun(results, at);
   },
+  // Batch B draft jobs: briefing / follow-up / content / research drafts
+  // from existing domain modules. Drafts only, approvalRequired on every
+  // outward-facing draft, nothing sent or published (see job-drafts.mjs).
+  ...DRAFT_HANDLERS,
 });
 
 export async function runWorkerOnce({ store, workerId, at = new Date().toISOString(), handlers = INTERNAL_HANDLERS }) {

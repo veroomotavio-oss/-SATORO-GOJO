@@ -60,6 +60,20 @@ test('expired leases recovered before claiming', async () => {
   assert.equal(store.calls[0][0], 'recover');
 });
 
+test('batch B followup_draft job completes with an unsent draft', async () => {
+  const store = fakeStore({
+    due: [job({
+      type: 'followup_draft',
+      payload: { leads: [{ id: 'l1', name: 'Glow Salon', stage: 'Contacted', nextFollowUpAt: '2026-12-24T00:00:00.000Z' }] },
+    })],
+  });
+  const s = await runWorkerOnce({ store, workerId: 'w1', at: AT });
+  assert.equal(s.completed, 1);
+  const complete = store.calls.find((c) => c[0] === 'complete');
+  assert.equal(complete[2].sent, false);
+  assert.equal(complete[2].drafts.length, 1);
+});
+
 test('supabase claim is guarded on queued status', async () => {
   const seen = [];
   const store = createSupabaseStore({

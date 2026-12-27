@@ -101,6 +101,9 @@ execution, and evidence.
 - **Batch B (execution):** worker job types (research draft, follow-up draft,
   briefing, content draft) with approval gates + evidence receipts; CEO loop
   creating jobs from approved opportunities; daily briefing schedule.
+  Update 2026-12-27: draft job types + authenticated `/api/jobs` queue/list
+  wired (`docs/BATCH_B_EXECUTION.md`); CEO loop job creation from approved
+  opportunities and daily briefing schedule remain open. Status **NOT DONE**.
 - **Batch C (creation):** website/store/demo generation from approved business
   draft to a publishable artifact, owner approval before publish; branding/
   catalog records.
@@ -136,7 +139,7 @@ today; none may be marked done without live evidence. Status remains
 54 evaluation, 55 recovery, 56 export, 57 simulation,
 58 fraud monitoring, 59 advanced monitoring, 60 templates.
 Full text/state/evidence: `docs/VISION_REQUIREMENTS_46_60.md`.
-Requirements 34–45 tracked separately. Status remains **NOT DONE**.
+Requirements 34–45 were deleted by the owner on 2026-12-24 and are not tracked. Status remains **NOT DONE**.
 
 ## Priority order
 
