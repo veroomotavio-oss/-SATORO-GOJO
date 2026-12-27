@@ -93,7 +93,7 @@ export function createLaunchPlan(opportunity = {}, { ownerApproved = false } = {
 export function generateWebsiteDraft(b = {}) {
   const name = esc(b.name || 'Business');
   const services = arr(b.services).slice(0, 12).map((s) => `<li>${esc(s.name || s)}${s.price ? ` — ${esc(s.price)}` : ' — ask for price'}</li>`).join('');
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name} (demo)</title></head><body><p>DEMO CONCEPT by Orvanta — not the official website.</p><h1>${name}</h1><p>${esc(b.tagline || 'Bookings and enquiries made easy.')}</p><h2>Services</h2><ul>${services || '<li>Ask in DM for services and prices.</li>'}</ul><p>Contact: ${esc(b.contact || 'DM to book')}</p></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name} (demo)</title></head><body><p>DEMO CONCEPT by SATORO GOJO — not the official website.</p><h1>${name}</h1><p>${esc(b.tagline || 'Bookings and enquiries made easy.')}</p><h2>Services</h2><ul>${services || '<li>Ask in DM for services and prices.</li>'}</ul><p>Contact: ${esc(b.contact || 'DM to book')}</p></body></html>`;
   return { html, publishable: false, status: 'draft_only', needs: ['Owner approval', 'Hosting/domain decision (spend gate)', 'Live URL verification after publish'], fakeReviews: false, inventedPrices: false };
 }
 

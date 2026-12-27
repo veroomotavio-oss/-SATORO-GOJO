@@ -88,3 +88,22 @@ test('supabase claim is guarded on queued status', async () => {
   assert.match(seen[0][0], /status=eq\.queued/);
   assert.equal(seen[0][1], 'PATCH');
 });
+
+test('batch C ceo_cycle enqueues child draft jobs for approved opportunity', async () => {
+  const store = fakeStore({
+    due: [job({
+      type: 'ceo_cycle', user_id: 'user-1',
+      payload: { opportunities: [{ id: 'glow', name: 'Glow Bookings', ownerApproved: true }], workspace: {} },
+    })],
+  });
+  const enqueued = [];
+  store.enqueueJobs = async (userId, specs) => { enqueued.push([userId, specs]); return specs; };
+  const s = await runWorkerOnce({ store, workerId: 'w1', at: AT });
+  assert.equal(s.completed, 1);
+  assert.equal(s.enqueued, 3);
+  assert.equal(enqueued[0][0], 'user-1');
+  assert.deepEqual(enqueued[0][1].map((x) => x.type), ['research_draft', 'content_draft', 'briefing_draft']);
+  const complete = store.calls.find((c) => c[0] === 'complete');
+  assert.equal(complete[2].enqueuedCount, 3);
+  assert.equal(complete[2].sent, false);
+});
