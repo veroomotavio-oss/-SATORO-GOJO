@@ -141,3 +141,24 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
   payment, APK + TECNO KI5q test, Supabase Site URL redirect fix,
   Meta/WhatsApp skipped by owner, Brave card/key later after first
   client money.
+
+## 2026-12-27 — Batch D creation: launch draft artifact + growth plan (NOT DONE)
+- Audit vs checklist/vision plan: creation batch was the largest
+  remaining free/no-card item. New `launch_draft` job
+  (`backend/launch-draft.mjs`): owner-approved opportunity only ->
+  business draft with branding + catalogue records, readiness
+  blockers, self-contained DEMO landing-page HTML artifact (escaped,
+  no scripts/external assets/fake claims), and a growth/reinvestment
+  plan from recorded finance entries only (no recorded profit =>
+  zero-capital only). Unapproved => awaiting owner yes, no artifact.
+- CEO loop queues `launch_draft` per approved opportunity
+  (`ceo-<slug>-launch`). `POST /api/jobs` accepts it; `/health` +
+  `/api/status` list `workerLaunchJobTypes`. See
+  `docs/BATCH_D_CREATION.md`.
+- Nothing published, hosted, registered, sent or spent; hosting/
+  domain/checkout remain `not_connected` and approval-gated.
+- Still NOT DONE. Owner blockers unchanged: Render deploy of latest
+  main + live job verification, payment details + verified test
+  payment, APK + TECNO KI5q test, Supabase Site URL redirect fix,
+  Meta/WhatsApp skipped by owner, Brave card/key later after first
+  client money.

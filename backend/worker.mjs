@@ -17,6 +17,7 @@ import { searchResearch } from './free-search.mjs';
 import { autonomousQueries, summariseResearchRun } from '../src/brave-research.mjs';
 import { DRAFT_HANDLERS } from './job-drafts.mjs';
 import { CEO_HANDLERS } from './ceo-loop.mjs';
+import { LAUNCH_HANDLERS } from './launch-draft.mjs';
 
 const LEASE_MS = 10 * 60_000;
 const BACKOFF_BASE_SECONDS = 60;
@@ -200,6 +201,9 @@ export const INTERNAL_HANDLERS = Object.freeze({
   // Batch C CEO loop + daily briefing chain (see ceo-loop.mjs). Approved
   // opportunities queue internal draft jobs; briefing reschedules itself.
   ...CEO_HANDLERS,
+  // Batch D creation: launch_draft demo artifact + growth plan, draft
+  // only, approval-gated, nothing published/hosted/spent (launch-draft.mjs).
+  ...LAUNCH_HANDLERS,
 });
 
 export async function runWorkerOnce({ store, workerId, at = new Date().toISOString(), handlers = INTERNAL_HANDLERS }) {

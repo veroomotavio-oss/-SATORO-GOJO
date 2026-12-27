@@ -108,6 +108,8 @@ test('jobs endpoint requires backend auth and a signed-in user, health lists dra
   assert.ok(health.workerDraftJobTypes.includes('followup_draft'));
   assert.ok(health.workerDraftJobTypes.includes('ceo_cycle'));
   assert.ok(health.workerCeoJobTypes.includes('daily_briefing'));
+  assert.ok(health.workerDraftJobTypes.includes('launch_draft'));
+  assert.ok(health.workerLaunchJobTypes.includes('launch_draft'));
   const noUser = await fetch(baseUrl + '/api/jobs', {
     method: 'POST',
     headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },

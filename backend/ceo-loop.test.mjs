@@ -28,10 +28,11 @@ test('approved opportunity queues draft jobs, nothing sent/published/spent', () 
   assert.equal(out.spentKes, 0);
   assert.equal(out.launches[0].launched, false);
   assert.ok(out.launches[0].tasks.length > 0);
-  assert.deepEqual(out.enqueueJobs.map((j) => j.type), ['research_draft', 'content_draft', 'briefing_draft']);
+  assert.deepEqual(out.enqueueJobs.map((j) => j.type), ['research_draft', 'content_draft', 'launch_draft', 'briefing_draft']);
   assert.deepEqual(out.enqueueJobs.map((j) => j.idempotencyKey), [
     'ceo-glow-bookings-research',
     'ceo-glow-bookings-content',
+    'ceo-glow-bookings-launch',
     'ceo-glow-bookings-briefing-2026-12-27',
   ]);
 });
@@ -49,7 +50,7 @@ test('approved launches are capped', () => {
   }));
   const out = planCeoCycle({ opportunities }, AT);
   assert.equal(out.approvedCount, 3);
-  assert.equal(out.enqueueJobs.length, 9);
+  assert.equal(out.enqueueJobs.length, 12);
 });
 
 test('slugifyKey is idempotency-safe', () => {

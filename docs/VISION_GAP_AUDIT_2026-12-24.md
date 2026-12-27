@@ -107,6 +107,11 @@ execution, and evidence.
 - **Batch C (creation):** website/store/demo generation from approved business
   draft to a publishable artifact, owner approval before publish; branding/
   catalog records.
+  Update 2026-12-27 (Batch D): `launch_draft` job builds the business
+  draft + branding/catalogue + self-contained DEMO HTML artifact +
+  recorded-profit growth plan; CEO loop queues it per approved
+  opportunity. Publish/host/domain/checkout still approval-gated and
+  not_connected. See `docs/BATCH_D_CREATION.md`. Status **NOT DONE**.
 - **Batch D (money):** owner Render payment details + verified test payment;
   invoice→payment→cashbook loop in UI.
 - **Batch E (research):** Brave decision (item 15); if yes, live discovery

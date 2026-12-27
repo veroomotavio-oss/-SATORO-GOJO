@@ -14,6 +14,7 @@ import { followUpReminders } from '../src/sales-crm.mjs';
 import { createContentItem, publishGate } from '../src/marketing.mjs';
 import { searchResearch } from './free-search.mjs';
 import { CEO_JOB_TYPES } from './ceo-loop.mjs';
+import { LAUNCH_JOB_TYPES } from './launch-draft.mjs';
 
 export const DRAFT_JOB_TYPES = Object.freeze([
   'briefing_draft',
@@ -33,8 +34,8 @@ const rows = (v, max) => (Array.isArray(v) ? v.filter((r) => r && typeof r === '
  *  kinds, unknown types and oversized payloads are rejected, never queued. */
 export function validateJobRequest(body = {}) {
   const type = text(body.type, 40);
-  if (!DRAFT_JOB_TYPES.includes(type) && !CEO_JOB_TYPES.includes(type) && type !== 'discovery' && type !== 'heartbeat') {
-    return { ok: false, error: `Job type must be one of: ${[...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, 'discovery', 'heartbeat'].join(', ')}.` };
+  if (!DRAFT_JOB_TYPES.includes(type) && !CEO_JOB_TYPES.includes(type) && !LAUNCH_JOB_TYPES.includes(type) && type !== 'discovery' && type !== 'heartbeat') {
+    return { ok: false, error: `Job type must be one of: ${[...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, ...LAUNCH_JOB_TYPES, 'discovery', 'heartbeat'].join(', ')}.` };
   }
   const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {};
   if (Buffer.byteLength(JSON.stringify(payload)) > MAX_WORKSPACE_BYTES) {

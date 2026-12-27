@@ -92,6 +92,26 @@ function childJobsFor(opportunity, payload, at) {
       },
     },
     {
+      type: 'launch_draft',
+      businessId,
+      idempotencyKey: `ceo-${slug}-launch`,
+      payload: {
+        ownerApproved: true,
+        businessName: name,
+        businessId,
+        opportunity: {
+          id: text(opportunity.id, 80) || slug,
+          title: text(opportunity.title, 160) || name,
+          audience: text(opportunity.audience, 300),
+          problem: text(opportunity.problem, 500),
+          idea: text(opportunity.idea || opportunity.offer, 500),
+          status: 'Approved',
+        },
+        catalogue: Array.isArray(opportunity.catalogue) ? opportunity.catalogue.slice(0, 12) : [],
+        financeEntries: Array.isArray(payload.financeEntries) ? payload.financeEntries.slice(0, 500) : [],
+      },
+    },
+    {
       type: 'briefing_draft',
       businessId,
       idempotencyKey: `ceo-${slug}-briefing-${date}`,

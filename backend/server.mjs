@@ -5,6 +5,7 @@ import { searchResearch, researchMode } from './free-search.mjs';
 import { paymentConfigStatus, extraPaymentStatus } from './payments.mjs';
 import { opportunityQuery, rankOpportunities, autonomousQueries } from '../src/brave-research.mjs';
 import { validateJobRequest, DRAFT_JOB_TYPES } from './job-drafts.mjs';
+import { LAUNCH_JOB_TYPES } from './launch-draft.mjs';
 import { CEO_JOB_TYPES } from './ceo-loop.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -381,7 +382,7 @@ const server = http.createServer(async (req, res) => {
       braveConfigured: BRAVE_CONFIGURED,
       researchMode: RESEARCH_MODE,
       freeFallbackAvailable: true,
-      workerDraftJobTypes: [...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, 'discovery', 'heartbeat'], workerCeoJobTypes: [...CEO_JOB_TYPES],
+      workerDraftJobTypes: [...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, ...LAUNCH_JOB_TYPES, 'discovery', 'heartbeat'], workerCeoJobTypes: [...CEO_JOB_TYPES], workerLaunchJobTypes: [...LAUNCH_JOB_TYPES],
       paymentsConfigured: paymentsStatus(),
     }, origin);
   }
@@ -396,7 +397,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED, researchMode: RESEARCH_MODE, freeFallbackAvailable: true, workerDraftJobTypes: [...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, 'discovery', 'heartbeat'], workerCeoJobTypes: [...CEO_JOB_TYPES], paymentsConfigured: paymentsStatus() }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED, researchMode: RESEARCH_MODE, freeFallbackAvailable: true, workerDraftJobTypes: [...DRAFT_JOB_TYPES, ...CEO_JOB_TYPES, ...LAUNCH_JOB_TYPES, 'discovery', 'heartbeat'], workerCeoJobTypes: [...CEO_JOB_TYPES], workerLaunchJobTypes: [...LAUNCH_JOB_TYPES], paymentsConfigured: paymentsStatus() }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
