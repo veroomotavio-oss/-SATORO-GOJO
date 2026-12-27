@@ -1,6 +1,8 @@
 import http from 'node:http';
 import { buildBriefing } from '../src/briefing.mjs';
-import { searchBrave, braveConfigured } from './brave.mjs';
+import { braveConfigured } from './brave.mjs';
+import { searchResearch, researchMode } from './free-search.mjs';
+import { paymentConfigStatus, extraPaymentStatus } from './payments.mjs';
 import { opportunityQuery, rankOpportunities, autonomousQueries } from '../src/brave-research.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -39,8 +41,23 @@ function supabaseConfigIssues() {
 const SUPABASE_CONFIG_ISSUES = supabaseConfigIssues();
 const CLOUD_CONFIGURED = SUPABASE_CONFIG_ISSUES.length === 0;
 const APPROVAL_SIGNING_SECRET = (process.env.APPROVAL_SIGNING_SECRET || '').trim();
-// Live research: BRAVE_API_KEY only (Render env). No key => hypothesis_only.
+// Live research: Brave first when BRAVE_API_KEY exists (Render env);
+// otherwise free GDELT/Wikimedia fallback (no card, no key, weak evidence).
 const BRAVE_CONFIGURED = braveConfigured();
+const RESEARCH_MODE = researchMode();
+// Names/booleans only, never payment values.
+const paymentsStatus = () => {
+  const core = paymentConfigStatus(process.env);
+  const extra = extraPaymentStatus(process.env);
+  return {
+    googlePayTestReady: core.googlePayTestReady,
+    googlePayProductionReady: core.googlePayProductionReady,
+    mpesaManualReady: core.mpesaManualReady,
+    paypalReady: extra.paypalReady,
+    bankReady: extra.bankReady,
+    vars: { ...core.vars, ...extra.vars },
+  };
+};
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const requestCounts = new Map();
@@ -151,7 +168,7 @@ async function readBoundedResponse(response, maxBytes) {
   return Buffer.concat(chunks, totalBytes).toString('utf8');
 }
 
-const searchMarketEvidence = (query, country = 'ALL') => searchBrave(query, { country });
+const searchMarketEvidence = (query, country = 'ALL') => searchResearch(query, { country });
 
 async function fetchWithRetry(makeRequest, attempts = 2) {
   let lastResponse;
@@ -316,6 +333,10 @@ const server = http.createServer(async (req, res) => {
       cloudConfigured: CLOUD_CONFIGURED,
       cloudConfigIssues: SUPABASE_CONFIG_ISSUES,
       approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32,
+      braveConfigured: BRAVE_CONFIGURED,
+      researchMode: RESEARCH_MODE,
+      freeFallbackAvailable: true,
+      paymentsConfigured: paymentsStatus(),
     }, origin);
   }
 
@@ -329,7 +350,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, { error: 'Backend access is not configured or the access token is invalid.' }, origin);
   }
   if (req.method === 'GET' && url.pathname === '/api/status') {
-    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED }, origin);
+    return send(res, 200, { ok: true, authenticated: true, aiConfigured: Boolean(PRIMARY_AI_API_KEY && AI_MODEL && ['openai', 'gemini'].includes(AI_PROVIDER)), aiProvider: ['openai', 'gemini'].includes(AI_PROVIDER) ? AI_PROVIDER : 'unsupported', aiModel: AI_MODEL || null, cloudConfigured: CLOUD_CONFIGURED, cloudConfigIssues: SUPABASE_CONFIG_ISSUES, approvalSigningConfigured: APPROVAL_SIGNING_SECRET.length >= 32, braveConfigured: BRAVE_CONFIGURED, researchMode: RESEARCH_MODE, freeFallbackAvailable: true, paymentsConfigured: paymentsStatus() }, origin);
   }
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
     if (!PRIMARY_AI_API_KEY || !AI_MODEL || !['openai', 'gemini'].includes(AI_PROVIDER)) {
@@ -624,8 +645,8 @@ const server = http.createServer(async (req, res) => {
           }));
           const hasSources = researchedOpportunities.some(item => item.research.status === 'sources_found');
           const allSources = researchedOpportunities.every(item => item.research.status === 'sources_found');
-          const researchStatus = allSources ? 'sources_found' : hasSources ? 'partial' : !BRAVE_CONFIGURED ? 'not_configured' : researchedOpportunities.every(item => item.research.status === 'no_sources') ? 'no_sources' : 'unavailable';
-          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), researchStatus, opportunities: rankOpportunities(researchedOpportunities) }, model: responseModel }, origin);
+          const researchStatus = allSources ? 'sources_found' : hasSources ? 'partial' : researchedOpportunities.every(item => item.research.status === 'no_sources') ? 'no_sources' : 'unavailable';
+          return send(res, 200, { discovery: { summary: plan.summary.slice(0,1200), researchStatus, researchMode: RESEARCH_MODE, opportunities: rankOpportunities(researchedOpportunities) }, model: responseModel }, origin);
         }
         if (executing) {
           const allowedAgents = new Set(['Research Agent', 'Website Agent', 'Marketing Agent', 'Sales Agent', 'Finance Agent']);

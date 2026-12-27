@@ -13,7 +13,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { searchBrave } from './brave.mjs';
+import { searchResearch } from './free-search.mjs';
 import { autonomousQueries, summariseResearchRun } from '../src/brave-research.mjs';
 
 const LEASE_MS = 10 * 60_000;
@@ -160,14 +160,15 @@ export function createSupabaseStore({ url, serviceRoleKey, fetchImpl = fetch }) 
 export const INTERNAL_HANDLERS = Object.freeze({
   heartbeat: async (job, at) => ({ ok: true, type: 'heartbeat', at }),
   noop: async (job, at) => ({ ok: true, type: 'noop', at }),
-  // Autonomous live research refresh. BRAVE_API_KEY from host secrets only;
-  // no key/quota => hypothesis_only summary, nothing launched or sent.
+  // Autonomous live research refresh. Brave first when BRAVE_API_KEY is in
+  // host secrets; otherwise free GDELT/Wikimedia fallback (no card/key).
+  // No sources => hypothesis_only summary, nothing launched or sent.
   // Budget guard: max 3 queries/run (see src/brave-research.mjs).
   discovery: async (job, at) => {
     const market = typeof job?.payload?.market === 'string' ? job.payload.market.slice(0, 40) : 'Kenya';
     const queries = autonomousQueries({ at, market });
     const results = [];
-    for (const query of queries) results.push(await searchBrave(query));
+    for (const query of queries) results.push(await searchResearch(query));
     return summariseResearchRun(results, at);
   },
 });

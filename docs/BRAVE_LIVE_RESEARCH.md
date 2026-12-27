@@ -1,7 +1,11 @@
 # Brave Search live research (autonomous discovery)
 
-Status: code merged-ready; live only after owner adds `BRAVE_API_KEY`.
-Without the key everything stays `hypothesis_only` — no fake sources.
+Status: code merged (PR #37); live only after owner adds `BRAVE_API_KEY`.
+Owner has no money/card yet and Brave requires a card even for free credit,
+so since 2026-12-27 the no-key path is the free GDELT/Wikimedia fallback
+(`docs/FREE_SEARCH_FALLBACK.md`), labelled `free_fallback` with evidence
+capped at `weak_sources`. No usable source still means `hypothesis_only`
+— no fake sources. Add Brave later, after first client money.
 
 ## What GOJO does now
 
@@ -16,7 +20,8 @@ Without the key everything stays `hypothesis_only` — no fake sources.
 5. Background refresh: worker job type `discovery` runs max 3 queries/run
    and stores a small summary (links/titles only). Research older than 24h
    is stale (`researchIsStale`).
-6. `/health` reports `braveConfigured` (boolean only, never the key).
+6. `/health` and `/api/status` report `braveConfigured` (boolean only,
+   never the key), `researchMode`, and `freeFallbackAvailable`.
 
 ## Cost / budget guard
 

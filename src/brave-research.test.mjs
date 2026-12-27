@@ -44,6 +44,16 @@ test('stale after 24h, fresh before', () => {
   assert.equal(researchIsStale(null), true);
 });
 
+test('free fallback evidence is capped weak, never live_sources', () => {
+  const fallback = { ...research(5), mode: 'free_fallback' };
+  const s = scoreEvidence({ startupCost: 'KES 0', zeroCapitalPath: 'free deposit first' }, fallback);
+  assert.ok(s.score <= 49);
+  assert.equal(s.evidenceLevel, 'weak_sources');
+  const summary = summariseResearchRun([fallback]);
+  assert.equal(summary.mode, 'free_fallback');
+  assert.equal(summary.evidenceLevel, 'weak_sources');
+});
+
 test('run summary hypothesis when no sources, links only when live', () => {
   assert.equal(summariseResearchRun([{ status: 'not_configured', sources: [] }]).evidenceLevel, 'hypothesis_only');
   const live = summariseResearchRun([research(2)]);

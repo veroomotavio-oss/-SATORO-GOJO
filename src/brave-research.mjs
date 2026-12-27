@@ -1,6 +1,8 @@
 // SATORO GOJO — autonomous live-research logic (pure, tested).
 // GOJO picks its own research queries: owner never has to supply ideas.
-// Without live sources everything stays hypothesis_only.
+// Brave web search when a key exists; free GDELT/Wikimedia fallback
+// (backend/free-search.mjs) when it does not. Without sources everything
+// stays hypothesis_only; fallback evidence is capped at weak_sources.
 
 export const RESEARCH_REFRESH_HOURS = 24;
 export const MAX_QUERIES_PER_RUN = 3; // budget guard: ~90/mo daily, inside Brave free credit
@@ -53,13 +55,17 @@ export function scoreEvidence(opportunity, research) {
     + Math.min(20, demandHits * 4)
     + Math.min(10, zeroHits * 2)
     + (zeroCapital ? 10 : 0);
-  score = Math.min(100, score);
+  // Free fallback (GDELT news + Wikimedia context) is weaker than Brave web
+  // search: cap its score and never label it live_sources.
+  const freeFallback = research?.mode === 'free_fallback';
+  score = Math.min(freeFallback ? 49 : 100, score);
   const reasons = [
-    `${sources.length} live source(s) from ${publishers} publisher(s).`,
+    `${sources.length} ${freeFallback ? 'free fallback' : 'live'} source(s) from ${publishers} publisher(s).`,
     demandHits ? `Demand/price signals in sources: ${demandHits}.` : 'No clear demand/price signals in sources.',
     zeroCapital ? 'Zero-capital path stated.' : 'Startup cost not zero; deprioritised.',
+    ...(freeFallback ? ['Free fallback evidence is capped: context leads only until Brave or owner validation.'] : []),
   ];
-  return { score, evidenceLevel: score >= 50 ? 'live_sources' : 'weak_sources', sourceCount: sources.length, publishers, reasons };
+  return { score, evidenceLevel: !freeFallback && score >= 50 ? 'live_sources' : 'weak_sources', sourceCount: sources.length, publishers, reasons };
 }
 
 /** Rank: evidence score first, zero-capital breaks ties. Never invents rank without sources. */
@@ -80,18 +86,23 @@ export function researchIsStale(researchedAt, { at = new Date(), refreshHours = 
 export function summariseResearchRun(results, at = new Date().toISOString()) {
   const list = Array.isArray(results) ? results : [];
   const withSources = list.filter((r) => r.status === 'sources_found');
+  const braveSources = withSources.some((r) => r.mode !== 'free_fallback');
+  const mode = braveSources ? 'brave' : withSources.length ? 'free_fallback' : (list[0]?.mode || 'free_fallback');
   return {
     ok: true,
     type: 'discovery',
     at,
+    mode,
     queriesRun: list.length,
     queriesWithSources: withSources.length,
     totalSources: withSources.reduce((n, r) => n + (r.sources?.length || 0), 0),
-    evidenceLevel: withSources.length ? 'live_sources' : 'hypothesis_only',
+    evidenceLevel: braveSources ? 'live_sources' : withSources.length ? 'weak_sources' : 'hypothesis_only',
     // Links + titles only: Brave terms restrict caching raw results.
     topSources: withSources.flatMap((r) => (r.sources || []).slice(0, 2).map((s) => ({ title: s.title, url: s.url, publisher: s.publisher }))).slice(0, 6),
-    note: withSources.length
+    note: braveSources
       ? 'Live research refreshed. Owner approval still required before launch/spend/send.'
-      : 'No live sources (key missing, quota, or no results). Hypothesis only; nothing launched.',
+      : withSources.length
+        ? 'Free fallback research refreshed (GDELT/Wikimedia, no card). Weak evidence only; owner approval still required before launch/spend/send.'
+        : 'No sources (providers unavailable/throttled, quota, or no results). Hypothesis only; nothing launched.',
   };
 }

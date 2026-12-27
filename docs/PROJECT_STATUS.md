@@ -81,3 +81,25 @@ SATORO GOJO is **NOT DONE** until every feature in the agreed release scope has 
 - Requirements 14–33 added 2026-12-24 (security, backup, notifications, acquisition, suppliers, orders, legal, domains, email, documents, workflow, shared memory, monitoring, approvals, support, international, continuity, verification, ownership, self-improvement): see `docs/VISION_REQUIREMENTS_14_33.md`. All PARTIAL/MISSING, batch-mapped A–F, status **NOT DONE**.
 - Requirements 46–60 added 2026-12-24 (subscriptions, tax, reputation, social, affiliate, sales automation, portal, knowledge, evaluation, recovery, export, simulation, fraud monitoring, advanced monitoring, templates): see `docs/VISION_REQUIREMENTS_46_60.md`. Status **NOT DONE**.
 - Priority rule 2026-12-24: fast/easy zero-capital tasks first, hard/paid/external later. Order in `docs/PRIORITY_FAST_FIRST.md` (Tier 1 hours/KES 0, Tier 2 days/free, Tier 3 owner-yes + money). Status **NOT DONE**.
+
+## 2026-12-27 — free search fallback + status wiring (NOT DONE)
+- Owner direction: continue checklist improvements that are free/no-card;
+  Brave needs a card even for free credit and owner has no money yet.
+- Added `backend/free-search.mjs`: Brave first when `BRAVE_API_KEY` exists;
+  otherwise GDELT DOC 2.0 news (free, keyless, commercial with citation,
+  serialized 1-request-per-5-seconds gate) then relevance-filtered
+  Wikimedia/Wikipedia context. Labelled `free_fallback`, evidence capped
+  at score 49 / `weak_sources`; no usable source stays `hypothesis_only`.
+- `/api/discover` returns `researchMode`; worker `discovery` uses the same
+  path (max 3 queries/run). `/health` + `/api/status` report
+  `braveConfigured`, `researchMode`, `freeFallbackAvailable`, and
+  names-only `paymentsConfigured` booleans (never values).
+- Docs corrected: Google Pay merchant name is SATORO GOJO (not Orvanta);
+  requirements 34–45 were deleted by owner on 2026-12-24 and are not
+  tracked; Brave is later, after first client money.
+- Live smoke 2026-12-27 from build environment: GDELT HTTP 429 throttled,
+  Wikimedia HTTP 200. Fallback is therefore weak/context evidence only.
+- Still NOT DONE. Owner blockers: Render deploy of this merge, payment
+  details + verified test payment, APK build + TECNO KI5q test, Supabase
+  Site URL redirect fix, Meta/WhatsApp skipped by owner, Brave card/key
+  later after first client money.
